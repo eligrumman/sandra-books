@@ -358,7 +358,7 @@ for (const pre of ['', 'ru/', 'en/']) { const h = read(pre + 'index.html'); asse
 }
 console.log(`PASS: ${ids.length} works in ${series.size} series with images, ${SITE.studio.length} studio photos, ${he.length} text keys in Hebrew, Russian and English, museum rooms, pages in three languages with sitemap and structured data, local references, dragon tale 29 pages per language.`);
 
-// NeuroGraphica landing page (investor#893, Owner 2026-11-20): Russian first (x-default), Hebrew second, English third; static text that needs no script.
+// NeuroGraphica landing page (investor#893, Owner 2026-11-20): Russian first, Hebrew second (x-default since SEO phase 1), English third; static text that needs no script.
 {
   const NG_PAGES = [['ru', 'ru/neurographica/'], ['he', 'neurographica/'], ['en', 'en/neurographica/']];
   for (const [l, dir] of NG_PAGES) {
@@ -370,7 +370,7 @@ console.log(`PASS: ${ids.length} works in ${series.size} series with images, ${S
     assert.ok((h.match(/<h2[\s>]/g) || []).length >= 6, `${dir}: h2 sections`);
     assert.ok(/<title>[^<]{30,}<\/title>/.test(h) && /<meta name="description" content="[^"]{80,160}">/.test(h), `${dir}: title and description (<= 160 characters)`);
     assert.ok(h.includes(`<link rel="canonical" href="${url}">`), `${dir}: canonical`);
-    for (const [k, href] of [['ru', 'ru/neurographica/'], ['he', 'neurographica/'], ['en', 'en/neurographica/'], ['x-default', 'ru/neurographica/']]) {
+    for (const [k, href] of [['ru', 'ru/neurographica/'], ['he', 'neurographica/'], ['en', 'en/neurographica/'], ['x-default', 'neurographica/']]) {
       assert.ok(h.includes(`<link rel="alternate" hreflang="${k}" href="${SITE_URL}${href}">`), `${dir}: hreflang ${k}`);
       assert.ok(new RegExp(`<loc>${url}</loc>[\\s\\S]*?hreflang="${k}" href="${SITE_URL}${href}"[\\s\\S]*?</url>`).test(sitemap), `sitemap: ${dir} alternate ${k}`);
     }
@@ -409,4 +409,25 @@ console.log(`PASS: ${ids.length} works in ${series.size} series with images, ${S
   const css = read('assets/css/site.css');
   assert.ok(/@media \(max-width:520px\)\{[^@]*\.header \.wordmark\{font-size:28px/.test(css), 'site.css: .header .wordmark must shrink at <=520px');
   assert.ok(/@media \(max-width:380px\)\{\s*\.header \.wordmark\{font-size:25px/.test(css), 'site.css: .header .wordmark must shrink at <=380px');
+}
+// SEO phase 1 (investor#893)
+{
+  // the /neurographics/ JSON-LD names the real number of steps (TOTAL in app.js)
+  const ngHtml = read('neurographics/index.html'), total = +(read('neurographics/app.js').match(/const TOTAL = (\d+);/) || [])[1];
+  const ld = JSON.parse(ngHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.ok(total > 0 && new RegExp(`\\b${total}-step\\b`).test(ld.description) && !/\b11-step\b/.test(ngHtml), `neurographics JSON-LD says ${total}-step`);
+  assert.equal((ngHtml.match(/<h1\b/g) || []).length, 1, 'neurographics: one static H1');
+  assert.ok(ngHtml.includes('href="../neurographica/"'), 'neurographics: intro links to the landing');
+  // the three landings: x-default is the Hebrew landing, in the page and in the sitemap
+  const sm = read('sitemap.xml');
+  for (const p of ['neurographica/', 'ru/neurographica/', 'en/neurographica/']) {
+    assert.ok(read(p + 'index.html').includes(`<link rel="alternate" hreflang="x-default" href="${SITE_URL}neurographica/">`), `${p}: x-default is /neurographica/`);
+    const block = sm.split('<url>').find(b => b.includes(`<loc>${SITE_URL}${p}</loc>`));
+    assert.ok(block && block.includes(`hreflang="x-default" href="${SITE_URL}neurographica/"`), `${p}: sitemap x-default is /neurographica/`);
+  }
+  // the works, about and body-art pages carry the keyword link to the landing of their language
+  for (const pre of ['', 'ru/', 'en/']) {
+    const pages = [...SITE.works.map(w => `${pre}works/${w.id}/index.html`), `${pre}about/index.html`, `${pre}body-art/index.html`];
+    for (const pg of pages) assert.ok(read(pg).includes(`neurographica/" data-ng-landing>`), `${pg}: link to the NeuroGraphica landing`);
+  }
 }

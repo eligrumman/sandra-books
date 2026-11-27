@@ -63,6 +63,9 @@ const imgUrl = (id, w) => `assets/img/works/${id}-${w}.webp`;
 const homeUrl = lang => SITE_URL + prefix(lang);
 const workPath = (id, lang) => `${prefix(lang)}works/${id}/`;
 const bioPath = lang => `${prefix(lang)}about/`;
+// keyword link to the NeuroGraphica landing, added to the footer of the works, about and body-art pages (SEO, investor#893)
+const NG_LINK = {he: 'נוירוגרפיקה – מה זה ואיך מתחילים', ru: 'Нейрографика – что это и как начать', en: 'Neurographic art (Neurographica) – what it is'};
+const ngLink = (lang, up) => `<a href="${up}${prefix(lang)}neurographica/" data-ng-landing>${esc(NG_LINK[lang])}</a>`;
 const bodyPath = lang => `${prefix(lang)}body-art/`;
 
 const PERSON = {
@@ -232,7 +235,7 @@ ${ld({'@context': 'https://schema.org', '@graph': [art, person(lang), crumbs]})}
     <a href="${up}${workPath(next.id, lang)}" rel="next"><small>${esc(S.next)}</small>${esc(L(next.t, lang))}</a>
   </nav>
 </main>
-<footer class="footer"><span>© ${new Date().getFullYear()} Sandra Leifer</span><span>${esc(T.rights)}</span><span class="foot-titles">${esc(T.footTitles)}</span><a href="${up}${bioPath(lang)}" data-bio-link>${esc(T.navAbout)}</a></footer>
+<footer class="footer"><span>© ${new Date().getFullYear()} Sandra Leifer</span><span>${esc(T.rights)}</span><span class="foot-titles">${esc(T.footTitles)}</span><a href="${up}${bioPath(lang)}" data-bio-link>${esc(T.navAbout)}</a>${ngLink(lang, up)}</footer>
 <script>
 // Every WhatsApp ask fires 'sl:wa' on document; assets/js/analytics.js sends it to PostHog as whatsapp_click.
 document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('.wp-ask'); if (a) document.dispatchEvent(new CustomEvent('sl:wa', {detail: {type: 'work', slug: ${JSON.stringify(w.id)}}})); });
@@ -333,7 +336,7 @@ ${ld({'@context': 'https://schema.org', '@graph': [person(lang), {'@type': 'Prof
 ${body}<figure class="bio-quote"><blockquote><p><em>${esc(quote)}</em></p></blockquote><figcaption>${esc(signature)}</figcaption></figure>
 </main>
 ${closingBlock(lang, up, 'about', 'bio-closing')}
-<footer class="footer"><span>© 2026 Sandra Leifer</span><span>${esc(T.rights)}</span><span class="foot-titles">${esc(T.footTitles)}</span><a href="${up}${prefix(lang)}">${esc(S.name)}</a></footer>
+<footer class="footer"><span>© 2026 Sandra Leifer</span><span>${esc(T.rights)}</span><span class="foot-titles">${esc(T.footTitles)}</span><a href="${up}${prefix(lang)}">${esc(S.name)}</a>${ngLink(lang, up)}</footer>
 <script>try{localStorage.setItem('sl-lang','${lang}')}catch(e){}</script>
 </body>
 </html>
@@ -416,7 +419,7 @@ ${ld({'@context': 'https://schema.org', '@graph': [person(lang), {'@type': 'Imag
 <h1>${esc(B.title)}</h1>
 <p class="ba-room"><a href="${up}museum/?room=mirror&amp;lang=${lang}" data-mirror-room-link>${esc(ROOM_LINK[lang])}</a></p>
 ${sections}${closingBlock(lang, up, 'body-art')}</main>
-<footer class="footer"><span>© ${new Date().getFullYear()} Sandra Leifer</span><span>${esc(T.rights)}</span><span class="foot-titles">${esc(T.footTitles)}</span><a href="${up}${bioPath(lang)}" data-bio-link>${esc(T.navAbout)}</a><a href="${up}${prefix(lang)}">${esc(S.name)}</a></footer>
+<footer class="footer"><span>© ${new Date().getFullYear()} Sandra Leifer</span><span>${esc(T.rights)}</span><span class="foot-titles">${esc(T.footTitles)}</span><a href="${up}${bioPath(lang)}" data-bio-link>${esc(T.navAbout)}</a><a href="${up}${prefix(lang)}">${esc(S.name)}</a>${ngLink(lang, up)}</footer>
 <dialog class="ba-lb" id="baLb" aria-label="${esc(B.gallery)}">
   <div class="ba-lb-top"><span id="baLbCount" dir="ltr"></span><button type="button" class="ba-lb-btn" id="baLbClose" aria-label="${esc(B.close)}">✕</button></div>
   <div class="ba-lb-stage">
@@ -434,13 +437,13 @@ ${sections}${closingBlock(lang, up, 'body-art')}</main>
 for (const lang of LANGS) write(bodyPath(lang) + 'index.html', bodyPage(lang));
 
 /* ---------- NeuroGraphica landing page (/ru/neurographica/, /neurographica/, /en/neurographica/) ---------- */
-// Russian is the main search language and the x-default, Hebrew the second, English the third (Owner, 2026-11-20, investor#893).
+// Russian is the main search language, Hebrew the x-default (SEO phase 1, investor#893); Hebrew the second, English the third (Owner, 2026-11-20, investor#893).
 // All words are in src/site/neurographica.mjs (drafts for Sandra). Plain HTML: the text, steps, FAQ and gallery need no script.
 const NG_LANGS = ['ru', 'he', 'en'];
 const ngPath = lang => `${prefix(lang)}neurographica/`;
 function ngAlternates() {
   return NG_LANGS.map(l => `<link rel="alternate" hreflang="${l}" href="${SITE_URL}${ngPath(l)}">`).join('\n') +
-    `\n<link rel="alternate" hreflang="x-default" href="${SITE_URL}${ngPath('ru')}">`;
+    `\n<link rel="alternate" hreflang="x-default" href="${SITE_URL}${ngPath('he')}">`;
 }
 // the two lines of the guide's step 2 (the same seeded drawing as neurographics/app.js): a habit line that repeats and a neuro-line that never does
 const NG_LINES = (() => {
@@ -628,7 +631,7 @@ ${entry(bioPath, '0.7')}
 ${entry(bodyPath, '0.7')}
 ${single('museum/', '0.7')}
 ${single('neurographics/', '0.7')}
-${NG_LANGS.map(l => `  <url>\n    <loc>${SITE_URL}${ngPath(l)}</loc>\n` + NG_LANGS.map(k => `    <xhtml:link rel="alternate" hreflang="${k}" href="${SITE_URL}${ngPath(k)}"/>`).join('\n') + `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${SITE_URL}${ngPath('ru')}"/>\n    <lastmod>${today}</lastmod>\n    <priority>0.9</priority>\n  </url>`).join('\n')}
+${NG_LANGS.map(l => `  <url>\n    <loc>${SITE_URL}${ngPath(l)}</loc>\n` + NG_LANGS.map(k => `    <xhtml:link rel="alternate" hreflang="${k}" href="${SITE_URL}${ngPath(k)}"/>`).join('\n') + `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${SITE_URL}${ngPath('he')}"/>\n    <lastmod>${today}</lastmod>\n    <priority>0.9</priority>\n  </url>`).join('\n')}
 ${single('book/', '0.6')}
 </urlset>
 `);
