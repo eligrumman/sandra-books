@@ -6,7 +6,7 @@
 // No prices, dates, student numbers, reviews or online-course claims: Sandra has not given any.
 export const NG = {
   ru: {
-    title: 'Нейрографика: обучение, онлайн-гид и занятия в Израиле | Сандра Лейфер',
+    title: 'Нейрографика в Израиле: обучение и онлайн-гид | Сандра Лейфер',
     desc: 'Что такое нейрографика и как рисовать по методу Пискарёва: бесплатный онлайн-гид, работы и занятия с Сандрой Лейфер, инструктором НейроГрафики в Израиле.',
     ogAlt: 'Нейрографика с Сандрой Лейфер',
     crumb: 'Нейрографика',
@@ -82,7 +82,7 @@ export const NG = {
   },
   he: {
     title: 'נוירוגרפיקה: לימוד, מדריך אונליין ומפגשים בישראל | סנדרה לייפר',
-    desc: 'מה זה נוירוגרפיקה ואיך מציירים בשיטה של פיסקרב: מדריך אונליין חינמי, עבודות ומפגשים עם סנדרה לייפר, מדריכה וסופרוויזרית בנוירוגרפיקה בישראל.',
+    desc: 'מה זה נוירוגרפיקה ואיך מציירים בשיטה של פיסקרב: מדריך אונליין חינמי, עבודות, סדנאות ומפגשים עם סנדרה לייפר, מדריכה וסופרוויזרית בנוירוגרפיקה בישראל.',
     ogAlt: 'נוירוגרפיקה עם סנדרה לייפר',
     crumb: 'נוירוגרפיקה',
     nav: {guide: 'מדריך אונליין', works: 'עבודות', faq: 'שאלות', about: 'סנדרה', tales: 'אגדות'},
@@ -135,7 +135,7 @@ export const NG = {
     ],
     bio: 'לביוגרפיה המלאה',
     portraitAlt: 'סנדרה לייפר',
-    classH: 'מפגשי נוירוגרפיקה עם סנדרה',
+    classH: 'סדנאות ומפגשי נוירוגרפיקה עם סנדרה',
     class: 'סנדרה מנחה שיעורים פרטניים, סדנאות קבוצתיות ומעבדות יצירה לילדים ולמבוגרים. את הפורמט, המקום, השפה והזמן מתאמים אישית: כתבו לסנדרה בוואטסאפ.',
     wa: 'שלום סנדרה, קראתי על נוירוגרפיקה באתר שלך ואשמח לתאם מפגש נוירוגרפיקה.',
     faqH: 'שאלות נפוצות על נוירוגרפיקה',
@@ -157,7 +157,7 @@ export const NG = {
   },
   en: {
     title: 'NeuroGraphica: Learn Online and in Israel with Sandra Leifer',
-    desc: 'What NeuroGraphica is and how to draw it: a free online guide, NeuroGraphica works and sessions with Sandra Leifer, a NeuroGraphica instructor in Israel.',
+    desc: 'What NeuroGraphica (neurographic art) is and how to draw it: a free online guide, works and sessions with Sandra Leifer, a NeuroGraphica instructor in Israel.',
     ogAlt: 'NeuroGraphica with Sandra Leifer',
     crumb: 'NeuroGraphica',
     nav: {guide: 'Online guide', works: 'Works', faq: 'Questions', about: 'About Sandra', tales: 'Fairy tales'},
@@ -210,7 +210,7 @@ export const NG = {
     ],
     bio: 'Full biography',
     portraitAlt: 'Sandra Leifer',
-    classH: 'NeuroGraphica sessions with Sandra',
+    classH: 'Neurographic art sessions with Sandra',
     class: 'Sandra leads individual lessons, group workshops and creative laboratories for children and adults. The format, place, language and time are agreed personally: write to Sandra on WhatsApp.',
     wa: 'Hello Sandra, I read about NeuroGraphica on your website and would like to book a NeuroGraphica session.',
     faqH: 'Frequently asked questions about NeuroGraphica',
