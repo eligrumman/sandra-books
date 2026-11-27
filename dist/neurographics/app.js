@@ -42,8 +42,11 @@ const WIDTHS = [6, 10, 14]; // line widths in logical units on a 1000 x 1000 she
 const FIG_W = 26; // the central line, the hand-drawn figure: clearly the thickest line on the sheet
 const lineW = i => Math.round(WIDTHS[i] * (0.65 + Math.random() * 0.7) * 10) / 10; // each line its own width, as with a hand on a marker
 const WORDS = /[\p{L}\p{N}][\p{L}\p{N}'’\-־]*/gu;
-const TOTAL = 13;
-const WORDS_STEP = 3;
+const TOTAL = 16;
+const WORDS_STEP = 3; // the first list of words
+const CLOSE_STEP = 14; // the closing list of words: stored apart from the first, never overwriting it
+const FIELD_W = 20; // a field line: bold, but the central figure (FIG_W) stays the thickest
+const FIELD_MAX = 5; // 1 to 5 field lines, by a feeling of enough (a hint, never a block)
 const LINES_MIN = 8; // the line-drawing step encourages at least this many lines (a hint, never a block)
 // a tap rounds every sharp corner within this many CSS px (a finger needs room: at least ~28 px)
 const TAP_TOUCH_PX = 32, TAP_MOUSE_PX = 20;
@@ -57,12 +60,14 @@ const state = {
   sheets: {main: newSheet()},
   tool: {color: 1, width: 1, mode: 'pen', paint: 8},
   theme: '',
-  words: {text: '', phase: 'idle', end: 0, surprised: new Set(), id: 0},
+  words: newWords(),
+  words2: newWords(),
   check: ['', '', '', ''],
   check2: ['', '', '', ''],
   changed: ''
 };
 function newSheet() { return {items: [], ver: 0, anim: null}; }
+function newWords() { return {text: '', phase: 'idle', end: 0, surprised: new Set()}; }
 const paper = () => state.mode === 'paper';
 
 /* ---------- this visit's work survives re-renders, steps, language switches and a reload of the tab ---------- */
@@ -72,20 +77,21 @@ const sess = {
   set(v) { try { sessionStorage.setItem(SKEY, JSON.stringify(v)); } catch {} },
   clear() { try { sessionStorage.removeItem(SKEY); } catch {} }
 };
-const PLAIN = ['t', 'pts', 'color', 'w', 'fig', 'id', 'keys', 'x', 'y'];
+const PLAIN = ['t', 'pts', 'color', 'w', 'fig', 'field', 'id', 'keys', 'x', 'y'];
 const plainItem = it => { const o = {}; for (const k of PLAIN) if (it[k] !== undefined) o[k] = it[k]; if (it.was) o.was = it.was.map(([i, f]) => [i, plainItem(f)]); return o; };
+const runList = () => [state.words, state.words2].find(x => x.phase === 'run'); // at most one list runs at a time
 function liveWords() { // the words box on screen is the truth while the timer runs
-  const el = document.getElementById('words');
-  if (el && state.words.phase === 'run') state.words.text = el.value;
+  const el = document.getElementById('words'), W = runList();
+  if (el && W) W.text = el.value;
 }
 let saveT = 0;
 function save(now) {
   clearTimeout(saveT);
   const run = () => {
     liveWords();
-    const W = state.words;
+    const pack = W => ({text: W.text, phase: W.phase, end: W.end, surprised: [...W.surprised]});
     sess.set({v: 1, step: state.step, mode: state.mode, figDone: state.figDone, theme: state.theme, changed: state.changed, check: state.check, check2: state.check2,
-      words: {text: W.text, phase: W.phase, end: W.end, surprised: [...W.surprised]}, items: state.sheets.main.items.map(plainItem)});
+      words: pack(state.words), words2: pack(state.words2), items: state.sheets.main.items.map(plainItem)});
   };
   if (now) run(); else saveT = setTimeout(run, 250);
 }
@@ -97,10 +103,13 @@ function restore() {
   state.mode = d.mode === 'paper' || d.mode === 'phone' ? d.mode : null;
   state.figDone = !!d.figDone; state.theme = str(d.theme); state.changed = str(d.changed);
   state.check = arr4(d.check); state.check2 = arr4(d.check2);
-  const w = d.words || {};
-  let phase = ['idle', 'run', 'done'].includes(w.phase) ? w.phase : 'idle';
-  if (phase === 'run' && !(w.end > Date.now())) phase = 'done';
-  state.words = {text: str(w.text), phase, end: +w.end || 0, surprised: new Set(Array.isArray(w.surprised) ? w.surprised : []), id: 0};
+  const unpack = w => {
+    w = w || {};
+    let phase = ['idle', 'run', 'done'].includes(w.phase) ? w.phase : 'idle';
+    if (phase === 'run' && !(w.end > Date.now())) phase = 'done';
+    return {text: str(w.text), phase, end: +w.end || 0, surprised: new Set(Array.isArray(w.surprised) ? w.surprised : [])};
+  };
+  state.words = unpack(d.words); state.words2 = unpack(d.words2);
   if (Array.isArray(d.items)) {
     state.sheets.main.items = d.items.filter(it => it && (it.t === 's' ? Array.isArray(it.pts) && it.pts.length : it.t === 'r' ? Array.isArray(it.keys) : it.t === 'f'));
     for (const it of state.sheets.main.items) { uid = Math.max(uid, it.id || 0); if (it.t === 's') it.color = INK; }
@@ -581,8 +590,8 @@ function handShape(rnd) { // the paper-mode illustration of a figure: a closed o
   for (let i = 0; i <= n; i++) { const th = i / n * 2 * Math.PI, r = 1 + 0.09 * Math.sin(2 * th + ph) + 0.05 * Math.sin(3 * th + 1.7 * ph) + 0.015 * Math.sin(9 * th); out.push([500 + Math.cos(th) * 190 * r, 530 + Math.sin(th) * 160 * r]); }
   return out;
 }
-function demoLine(rnd) { // the paper-mode illustration of a neuro-line: edge to edge across the sheet, never repeating
-  const a = rnd() * Math.PI, c = [500 + (rnd() - 0.5) * 300, 500 + (rnd() - 0.5) * 300], d = [Math.cos(a), Math.sin(a)], nrm = [-d[1], d[0]];
+function demoLine(rnd, angle) { // the paper-mode illustration of a neuro-line: edge to edge across the sheet, never repeating
+  const a = angle !== undefined ? angle : rnd() * Math.PI, c = [500 + (rnd() - 0.5) * 300, 500 + (rnd() - 0.5) * 300], d = [Math.cos(a), Math.sin(a)], nrm = [-d[1], d[0]];
   const ph = [rnd() * 7, rnd() * 7, rnd() * 7], amp = [50 + rnd() * 50, 25 + rnd() * 30, 10 + rnd() * 10], out = [];
   for (let i = 0; i <= 220; i++) {
     const u = i / 220, s = (u - 0.5) * 1300, off = amp[0] * Math.sin(u * 5.1 + ph[0]) + amp[1] * Math.sin(u * 11.3 + ph[1]) + amp[2] * Math.sin(u * 23 + ph[2]);
@@ -622,12 +631,14 @@ function makeBoard(key, o = {}) {
   const say = (msg, good) => { status.textContent = msg || ''; status.classList.toggle('good', !!good); };
   const swatches = !o.paint ? null : h('div', {class: 'tool-group', role: 'radiogroup', 'aria-label': t('ngColor')}, PAL.map((c, i) => h('button', {type: 'button', class: 'swatch', role: 'radio', 'aria-checked': String(cur() === i), 'aria-label': t('ngCol' + i), 'data-c': i,
     onclick: () => { if (o.paint) tool.paint = i; else { tool.color = i; if (tool.mode === 'fill') tool.mode = 'pen'; } sync(); }}, h('i', {style: 'background:' + c}))));
-  const widths = o.paint || !o.extras ? null : h('div', {class: 'tool-group', role: 'radiogroup', 'aria-label': t('ngWidth')}, [['ngThin', 4], ['ngMed', 8], ['ngThick', 14]].map(([k, px], i) => h('button', {type: 'button', class: 'wbtn', role: 'radio', 'aria-checked': String(tool.width === i), 'aria-label': t(k), title: t(k), 'data-w': i,
+  const widths = o.paint || o.field || !o.extras ? null : h('div', {class: 'tool-group', role: 'radiogroup', 'aria-label': t('ngWidth')}, [['ngThin', 4], ['ngMed', 8], ['ngThick', 14]].map(([k, px], i) => h('button', {type: 'button', class: 'wbtn', role: 'radio', 'aria-checked': String(tool.width === i), 'aria-label': t(k), title: t(k), 'data-w': i,
     onclick: () => { tool.width = i; if (tool.mode === 'fill') tool.mode = 'pen'; sync(); }}, h('i', {style: `height:${px}px`}))));
   const undo = h('button', {type: 'button', class: 'tbtn', onclick: () => { // one step back; a recolour gives the space its earlier colour back
     const it = sheet.items.pop(); if (it && it.was) for (const [i, f] of it.was) sheet.items.splice(i, 0, f); changed(); }}, t('ngUndo'));
-  const clear = o.paint || !o.extras ? null : h('button', {type: 'button', class: 'tbtn', onclick: () => { sheet.items.length = 0; sheet.anim = null; changed(); }}, t('ngClear'));
-  const sample = o.paint || !o.extras ? null : h('button', {type: 'button', class: 'tbtn', onclick: () => { sheet.items.push({t: 's', pts: sampleLine(), color: INK, w: lineW(Math.min(tool.width, 1))}); changed(); if (o.onStroke) o.onStroke(sheet); }}, t('ngSample'));
+  const clear = o.paint || !(o.extras || o.field) ? null : h('button', {type: 'button', class: 'tbtn', onclick: () => { sheet.items.length = 0; sheet.anim = null; changed(); }}, t('ngClear'));
+  const sample = o.paint || !(o.extras || o.field) ? null : o.field
+    ? h('button', {type: 'button', class: 'tbtn', onclick: () => { sheet.items.push({t: 's', pts: demoLine(Math.random, Math.random() * Math.PI), color: INK, w: FIELD_W, field: true}); changed(); if (o.onStroke) o.onStroke(sheet); }}, t('ngFieldSample'))
+    : h('button', {type: 'button', class: 'tbtn', onclick: () => { sheet.items.push({t: 's', pts: sampleLine(), color: INK, w: lineW(Math.min(tool.width, 1))}); changed(); if (o.onStroke) o.onStroke(sheet); }}, t('ngSample'));
   const fillBtn = o.fill ? h('button', {type: 'button', class: 'tbtn', 'aria-pressed': 'false', onclick: () => { tool.mode = tool.mode === 'fill' ? 'pen' : 'fill'; say(tool.mode === 'fill' ? t('ngFillOn') : ''); sync(); }}, t('ngFill')) : null;
   const roundBtn = o.round ? h('button', {type: 'button', class: 'tbtn round', onclick: () => roundKeys(sharpCorners(sheet).map(c => c.id))}, t('ngRoundBtn')) : null;
   const tools = h('div', {class: 'tools', role: 'group', 'aria-label': t('ngTools')}, swatches, widths, h('div', {class: 'tool-group'}, undo, clear, sample, fillBtn, roundBtn));
@@ -725,7 +736,7 @@ function makeBoard(key, o = {}) {
     if (mode() === 'fill') { fillAt(p); pid = null; return; }
     down = {t: performance.now(), x: e.clientX, y: e.clientY, travel: 0, touch: e.pointerType !== 'mouse'};
     const fig = !!(o.fig && o.fig()); // drawing the figure: always the thick marker
-    live = {pts: [p], color: INK, w: fig ? FIG_W : lineW(tool.width), fig}; paint();
+    live = {pts: [p], color: INK, w: fig ? FIG_W : o.field ? FIELD_W : lineW(tool.width), fig}; paint();
   });
   canvas.addEventListener('pointermove', e => {
     if (e.pointerId !== pid || !live) {
@@ -755,6 +766,7 @@ function makeBoard(key, o = {}) {
     if (o.tapOnly && [t('ngTapMiss'), t('ngAllRound')].includes(status.textContent)) say(''); // a new line: the old hint no longer holds
     if (e.type === 'pointercancel' && s.pts.length < 2) { paint(); return; }
     const it = {t: 's', pts: s.pts, color: s.color, w: s.w};
+    if (o.field) it.field = true;
     if (s.fig) { // a figure drawn in one go: when its ends nearly meet, close it
       it.fig = true; const a = s.pts[0], b = s.pts[s.pts.length - 1];
       if (s.pts.length > 20 && Math.hypot(a[0] - b[0], a[1] - b[1]) < 70) it.pts = s.pts.concat([a.slice()]);
@@ -815,7 +827,10 @@ function demoSheets() {
   const {area, widest, deep} = maskOf(figureRounded), fills = [];
   area.forEach((a, l) => { if (widest[l] < 5) return; const i = deep[l]; fills.push({t: 'f', x: (i % MASK + 0.5) * 1000 / MASK, y: (Math.floor(i / MASK) + 0.5) * 1000 / MASK, color: PAINT[1 + Math.floor(rnd() * (PAINT.length - 1))], id: ++uid}); });
   const colored = mk(figureRounded.items.concat(fills));
-  return (demo = {lines, rounded, figure, figureRounded, colored});
+  // field lines: three bold neuro-lines edge to edge over the rounded drawing, crossing one another at clearly non-right angles
+  const fieldLines = [0.5, 1.05, 2.1].map(a => ({t: 's', pts: demoLine(rnd, a), color: INK, w: FIELD_W, field: true, id: ++uid}));
+  const field = mk(figureRounded.items.concat(fieldLines));
+  return (demo = {lines, rounded, figure, figureRounded, colored, field});
 }
 function illus(sheet, cls = 'final-sheet ng-illus') {
   const cv = h('canvas', {class: cls, role: 'img', 'aria-label': t('ngIllAlt')});
@@ -876,7 +891,7 @@ const STEPS = [
       h('input', {class: 'ng-input', id: 'theme', type: 'text', maxlength: '300', autocomplete: 'off', placeholder: t('ngThemePh'), value: state.theme, oninput: e => { state.theme = e.target.value; save(); }})),
     muted('ngPrivate')),
   // 4. 20 words in 2 minutes
-  () => wordsStep(),
+  () => wordsStep(state.words, false),
   // 5. check-in
   () => h('div', {class: 'ng-single'}, title('ngS7Title'), lead('ngS7Text'),
     [1, 2, 3, 4].map(i => h('div', {class: 'ng-field'}, h('label', {class: 'ng-label', for: 'f' + i}, t('ngF' + i)),
@@ -887,7 +902,7 @@ const STEPS = [
     const texts = [title('ngS8Title'), lead('ngS8Text'), muted('ngS3Text'), h('p', {class: 'ng-lead ng-many'}, t('ngManyLines'))];
     if (paper()) return cols([...texts, breathing(), changedField()], illus(demoSheets().lines));
     const info = h('p', {class: 'ng-info', role: 'status'});
-    const count = sh => { const n = sh.items.filter(it => it.t === 's' && !it.fig).length; info.textContent = n >= LINES_MIN ? t('ngLinesMany', {n}) : t('ngLinesCount', {n, min: LINES_MIN}); info.classList.toggle('good', n >= LINES_MIN); };
+    const count = sh => { const n = sh.items.filter(it => it.t === 's' && !it.fig && !it.field).length; info.textContent = n >= LINES_MIN ? t('ngLinesMany', {n}) : t('ngLinesCount', {n, min: LINES_MIN}); info.classList.toggle('good', n >= LINES_MIN); };
     const board = makeBoard('main', {extras: true, onChange: count});
     return cols([...texts, info, breathing(), changedField()], board.el);
   },
@@ -926,19 +941,37 @@ const STEPS = [
   // 10. over the drawing again: connect the figure and round the new corners (draft text for Sandra's approval)
   () => paper() ? cols([title('ngS11aTitle'), lead('ngS11aText'), note('ngPaperRound')], illusPair(demoSheets().figure, demoSheets().figureRounded))
     : roundBoard('ngS11aTitle', [lead('ngS11aText')]),
-  // 11. colouring by feeling: any enclosed space, any colour, tap again to change it (draft text for Sandra's approval)
+  // 11. a drawing may take several sessions: how to come back (draft text for Sandra's approval)
+  () => h('div', {class: 'ng-single'}, title('ngResTitle'), lead('ngResText'),
+    state.theme.trim() ? h('p', {class: 'ng-by'}, `${t('ngThemeLabel')}: ${state.theme.trim()}`) : null,
+    h('p', {class: 'ng-label'}, t('ngResHow')),
+    h('ol', {class: 'ng-list rules'}, [1, 2, 3].map(i => h('li', {}, t('ngRes' + i)))),
+    muted('ngResNote')),
+  // 12. field lines: bold neuro-lines from edge to edge, 1 to 5, never at a right angle (draft text for Sandra's approval)
   () => {
-    if (paper()) return cols([title('ngS12Title'), lead('ngS12Text')], illus(demoSheets().colored));
-    const board = makeBoard('main', {paint: true});
-    return cols([title('ngS12Title'), lead('ngS12Text'), muted('ngS12Text2')], board.el);
+    const texts = [title('ngFieldTitle'), lead('ngFieldText'), h('ul', {class: 'ng-list rules'}, [1, 2, 3, 4, 5, 6].map(i => h('li', {}, t('ngField' + i)))), note('ngFieldTip')];
+    if (paper()) return cols(texts, illus(demoSheets().field));
+    const info = h('p', {class: 'ng-info', role: 'status'});
+    const count = sh => { const n = sh.items.filter(it => it.t === 's' && it.field).length; info.textContent = n > FIELD_MAX ? t('ngFieldMany', {n, max: FIELD_MAX}) : t('ngFieldCount', {n, max: FIELD_MAX}); info.classList.toggle('good', n >= 1 && n <= FIELD_MAX); };
+    const board = makeBoard('main', {field: true, onChange: count});
+    return cols([...texts, muted('ngFieldDraw'), info], board.el);
   },
-  // 12. check in again: what do I feel now (draft text for Sandra's approval)
+  // 13. colouring by feeling, then refining the colour: any enclosed space, any colour, tap again to change it (draft text for Sandra's approval)
+  () => {
+    const refine = [muted('ngS12Text3'), muted('ngS12Text4')];
+    if (paper()) return cols([title('ngS12Title'), lead('ngS12Text'), ...refine], illus(demoSheets().colored));
+    const board = makeBoard('main', {paint: true});
+    return cols([title('ngS12Title'), lead('ngS12Text'), muted('ngS12Text2'), ...refine, muted('ngS12Phone')], board.el);
+  },
+  // 14. check in again: what do I feel now (draft text for Sandra's approval)
   () => h('div', {class: 'ng-single'}, title('ngS13Title'), lead('ngS13Text'),
     [1, 2, 3, 4].map(i => h('div', {class: 'ng-field'}, h('label', {class: 'ng-label', for: 'g' + i}, t('ngF' + i)),
       state.check[i - 1].trim() ? h('p', {class: 'ng-muted ng-before'}, t('ngBefore') + ' ' + state.check[i - 1].trim()) : null,
       h('textarea', {class: 'ng-text', id: 'g' + i, rows: '2', placeholder: t('ngFieldPh'), oninput: e => { state.check2[i - 1] = e.target.value; save(); }}, state.check2[i - 1]))),
     muted('ngPrivate')),
-  // 13. final
+  // 15. the closing list of words, kept apart from the first one (draft text for Sandra's approval)
+  () => wordsStep(state.words2, true),
+  // 16. final
   () => {
     const again = h('button', {type: 'button', class: 'btn btn-ghost', onclick: restart}, t('ngRestart'));
     if (paper()) {
@@ -963,23 +996,27 @@ function changedField() {
 // box on screen, never a box captured when the step was first drawn (that stale box emptied the words when time ran out).
 const wordList = text => text.match(WORDS) || [];
 function wordsTick() {
-  const left = state.words.end - Date.now(), tm = document.querySelector('.timer'), bi = document.querySelector('.t-bar i');
+  const W = runList(); if (!W) return stopWordsTimer();
+  const left = W.end - Date.now(), tm = document.querySelector('.timer'), bi = document.querySelector('.t-bar i');
   if (tm) tm.textContent = fmt(Math.max(0, left));
   if (bi) bi.style.transform = `scaleX(${Math.max(0, left) / 120000})`;
   if (left <= 0) finishWords();
 }
-function ensureWordsTimer() { if (state.words.phase === 'run' && !timerId) timerId = setInterval(wordsTick, 200); }
+function ensureWordsTimer() { if (runList() && !timerId) timerId = setInterval(wordsTick, 200); }
 function stopWordsTimer() { clearInterval(timerId); timerId = 0; }
 function finishWords() {
   liveWords(); stopWordsTimer();
-  state.words.phase = 'done'; save(true);
-  if (state.step === WORDS_STEP) { renderStep(false); $('announce').textContent = t('ngTimeUp'); }
+  const W = runList(); if (!W) return;
+  W.phase = 'done'; save(true);
+  if (state.step === (W === state.words2 ? CLOSE_STEP : WORDS_STEP)) { renderStep(false); $('announce').textContent = t('ngTimeUp'); }
 }
-function wordsStep() {
-  const W = state.words, root = h('div', {class: 'ng-cols narrow ng-single'});
-  const head = [title('ngS6Title'), lead('ngS6Text')];
+function wordsStep(W, closing) { // W: this step's own list (the first or the closing one); never the other's
+  const root = h('div', {class: 'ng-cols narrow ng-single'});
+  const head = closing ? [title('ngCloseTitle'), lead('ngCloseText')] : [title('ngS6Title'), lead('ngS6Text')];
   if (state.theme.trim()) head.push(h('p', {class: 'ng-by'}, `${t('ngThemeLabel')}: ${state.theme.trim()}`));
-  const area = h('textarea', {class: 'ng-text', id: 'words', rows: '6', placeholder: t('ngWordsPh'), 'aria-label': t('ngWordsLabel'), disabled: W.phase !== 'run', readonly: W.phase === 'done', style: 'min-height:150px'}, W.text);
+  const first = wordList(state.words.text); // the first list stays as it was; the closing step only shows it
+  if (closing && first.length) head.push(h('details', {class: 'ng-first'}, h('summary', {}, t('ngCloseFirst', {n: first.length})), h('p', {class: 'ng-muted', id: 'firstList'}, first.join(' · '))));
+  const area =h('textarea', {class: 'ng-text', id: 'words', rows: '6', placeholder: t('ngWordsPh'), 'aria-label': t('ngWordsLabel'), disabled: W.phase !== 'run', readonly: W.phase === 'done', style: 'min-height:150px'}, W.text);
   const count = h('p', {class: 'words-count', 'aria-live': 'off'}, t('ngWordCount', {n: wordList(W.text).length}));
   const timer = h('div', {class: 'timer', role: 'timer', 'aria-label': t('ngTimeLeft')}, fmt(Math.max(0, W.phase === 'run' ? W.end - Date.now() : W.phase === 'done' ? 0 : 120000)));
   const bar = h('div', {class: 't-bar', 'aria-hidden': 'true'}, h('i'));
@@ -996,7 +1033,7 @@ function wordsStep() {
     parts.push(timer, bar, h('label', {class: 'ng-label', for: 'words'}, t('ngWordsLabel')), area, count, h('button', {type: 'button', class: 'btn btn-ghost', onclick: finishWords}, t('ngFinishNow')));
   } else {
     const words = wordList(W.text), n = words.length;
-    parts.push(h('p', {class: 'words-count'}, t('ngWordCount', {n})), h('p', {class: 'words-msg'}, n > 20 ? t('ngFlow') : t('ngFewer')),
+    parts.push(h('p', {class: 'words-count'}, t('ngWordCount', {n})), h('p', {class: 'words-msg'}, closing ? t('ngCloseDone') : n > 20 ? t('ngFlow') : t('ngFewer')),
       h('p', {class: 'ng-label'}, t('ngSurprise')),
       h('div', {class: 'chips', role: 'group', 'aria-label': t('ngSurprise')}, words.map((w, i) => h('button', {type: 'button', class: 'chip', 'aria-pressed': String(W.surprised.has(i)), onclick: e => {
         if (W.surprised.has(i)) W.surprised.delete(i); else W.surprised.add(i); e.currentTarget.setAttribute('aria-pressed', String(W.surprised.has(i))); save();
@@ -1026,7 +1063,8 @@ function download() {
 
 /* ---------- flow ---------- */
 function stopWordsIfRunning() { // leaving the words step closes the two minutes, keeping every word
-  if (state.words.phase === 'run') { liveWords(); state.words.phase = 'done'; }
+  const W = runList();
+  if (W) { liveWords(); W.phase = 'done'; }
   stopWordsTimer();
 }
 function renderStep(focus = true) {
@@ -1044,7 +1082,7 @@ function renderStep(focus = true) {
   if (focus) { const ti = document.getElementById('stepTitle'); if (ti) ti.focus({preventScroll: true}); window.scrollTo({top: 0, behavior: reduced() ? 'auto' : 'smooth'}); }
 }
 function go(n) { stopWordsIfRunning(); state.step = Math.max(0, Math.min(TOTAL - 1, n)); if (state.step > 0 && !state.mode) state.mode = 'phone'; save(true); renderStep(); }
-function restart() { stopWordsIfRunning(); state.sheets = {main: newSheet()}; state.mode = null; state.figDone = false; state.theme = ''; state.words = {text: '', phase: 'idle', end: 0, surprised: new Set()}; state.check = ['', '', '', '']; state.check2 = ['', '', '', '']; state.changed = ''; sess.clear(); go(0); }
+function restart() { stopWordsIfRunning(); state.sheets = {main: newSheet()}; state.mode = null; state.figDone = false; state.theme = ''; state.words = newWords(); state.words2 = newWords(); state.check = ['', '', '', '']; state.check2 = ['', '', '', '']; state.changed = ''; sess.clear(); go(0); }
 
 /* ---------- language ---------- */
 function applyLang() {

@@ -111,6 +111,27 @@ for (const k of ['ngS1Title', 'ngS11Title', 'ngCtaBtn', 'waNeuro', 'navNeuro', '
 for (const l of ['he', 'ru', 'en']) assert.ok(SITE.waNeuro(l).startsWith('https://wa.me/972535380014?text='), `waNeuro ${l}`);
 assert.ok(read('sitemap.xml').includes(`<loc>${SITE_URL}neurographics/</loc>`), 'neurographics in sitemap');
 for (const page of ['index.html', 'ru/index.html', 'en/index.html']) assert.ok(read(page).includes('neurographics/'), `${page} links to neurographics`);
+// NeuroGraphica session continuation (Owner 2026-11-27): resume, field lines, colour refinement, the closing word list.
+{
+  const app = read('neurographics/app.js'), total = +(app.match(/const TOTAL = (\d+);/) || [])[1];
+  assert.ok(total >= 16, 'NG: TOTAL covers the continuation steps');
+  const stepsSrc = app.slice(app.indexOf('const STEPS = ['), app.indexOf('function changedField()'));
+  assert.equal([...stepsSrc.matchAll(/^  \/\/ (\d+)\. /gm)].length, total, 'NG: the STEPS list has exactly TOTAL steps');
+  const ldm = read('neurographics/index.html').match(/<script type="application\/ld\+json">(.*?)<\/script>/s);
+  const ld = JSON.parse(ldm[1]), cnt = +((ld.description || '').match(/(\d+)-step/) || [])[1];
+  assert.equal(cnt, total, 'NG: the JSON-LD step count equals TOTAL');
+  for (const f of ['neurographics/index.html', 'neurographics/app.js', 'assets/js/data.js', 'neurographica/index.html', 'ru/neurographica/index.html', 'en/neurographica/index.html']) assert.ok(!/\b11-step/i.test(read(f)), `NG: no "11-step" left in ${f}`);
+  // every step has its texts in he, ru and en
+  for (const l of ['he', 'ru', 'en']) for (const [k, v] of Object.entries(SITE.text[l])) if (k.startsWith('ng')) assert.ok(typeof v === 'string' && v.trim(), `NG text ${k} empty in ${l}`);
+  const keys = ['ngResTitle', 'ngResText', 'ngResHow', 'ngRes1', 'ngRes2', 'ngRes3', 'ngResNote', 'ngFieldTitle', 'ngFieldText', 'ngField1', 'ngField2', 'ngField3', 'ngField4', 'ngField5', 'ngField6', 'ngFieldTip', 'ngFieldDraw', 'ngFieldSample', 'ngFieldCount', 'ngFieldMany', 'ngS12Text3', 'ngS12Text4', 'ngS12Phone', 'ngCloseTitle', 'ngCloseText', 'ngCloseFirst', 'ngCloseDone'];
+  for (const k of keys) for (const l of ['he', 'ru', 'en']) assert.ok(SITE.text[l][k], `NG text ${k} ${l}`);
+  // the two word lists are kept apart: the closing list never writes into the first, and both survive reload and language switches
+  assert.ok(/const CLOSE_STEP = 14;/.test(app) && /wordsStep\(state\.words2, true\)/.test(app) && /wordsStep\(state\.words, false\)/.test(app) && /words: pack\(state\.words\), words2: pack\(state\.words2\)/.test(app) && /state\.words2 = unpack\(d\.words2\)/.test(app), 'NG: the closing list is its own list, saved and restored apart from the first');
+  assert.ok(!/state\.words\.text = /.test(app), 'NG: nothing writes the first list from the closing step');
+  // field lines: bold, edge to edge, one to five, never a right angle (told in the texts)
+  assert.ok(/const FIELD_MAX = 5;/.test(app) && /const FIELD_W = \d+;/.test(app) && /makeBoard\('main', \{field: true/.test(app), 'NG: field-line board, 1 to 5 lines');
+  assert.ok(/ישרה/.test(SITE.text.he.ngField3) && /прямым/.test(SITE.text.ru.ngField3) && /right angle/.test(SITE.text.en.ngField3), 'NG: field lines never cross at a right angle');
+}
 // NeuroGraphica, Owner 2026-11-17 ("כתבנו 23 מילים ואז הם נעלמו", paper first, many lines, the figure by hand, forgiving taps).
 {
   const app = read('neurographics/app.js'), num = re => +(app.match(re) || [])[1];
