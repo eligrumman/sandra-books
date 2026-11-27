@@ -828,7 +828,7 @@ function demoSheets() {
   area.forEach((a, l) => { if (widest[l] < 5) return; const i = deep[l]; fills.push({t: 'f', x: (i % MASK + 0.5) * 1000 / MASK, y: (Math.floor(i / MASK) + 0.5) * 1000 / MASK, color: PAINT[1 + Math.floor(rnd() * (PAINT.length - 1))], id: ++uid}); });
   const colored = mk(figureRounded.items.concat(fills));
   // field lines: three bold neuro-lines edge to edge over the rounded drawing, crossing one another at clearly non-right angles
-  const fieldLines = [0.35, 1.05, 2.3].map(a => ({t: 's', pts: demoLine(rnd, a), color: INK, w: FIELD_W, field: true, id: ++uid}));
+  const fieldLines = [0.5, 1.05, 2.1].map(a => ({t: 's', pts: demoLine(rnd, a), color: INK, w: FIELD_W, field: true, id: ++uid}));
   const field = mk(figureRounded.items.concat(fieldLines));
   return (demo = {lines, rounded, figure, figureRounded, colored, field});
 }
