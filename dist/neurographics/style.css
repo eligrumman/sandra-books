@@ -33,6 +33,7 @@
 .ng-list{margin:0 0 14px;padding-inline-start:1.2em}
 .ng-list li{margin:0 0 8px}
 .ng-list.rules{list-style:none;padding:0}
+.ng-first{margin:0 0 14px}.ng-first summary{cursor:pointer;color:var(--gold-soft);font-size:15.5px}.ng-first p{margin:8px 0 0;overflow-wrap:anywhere}
 .ng-list.rules li{position:relative;padding-inline-start:30px}
 .ng-list.rules li::before{content:"✳";position:absolute;inset-inline-start:0;top:0;color:var(--gold)}
 .ng-label{display:block;font-size:13.5px;letter-spacing:.06em;color:var(--gold);margin:0 0 6px}
