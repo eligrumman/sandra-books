@@ -169,3 +169,4 @@
 .ng-seo p{margin:0;font-size:14.5px;line-height:1.55;color:var(--muted)}
 .ng-seo a{color:var(--gold);border-bottom:1px solid var(--line)}
 .ng-seo a:hover{color:var(--text)}
+.ng-back{margin:22px 0 0}.back-sheet{display:grid;gap:10px}.back-part{border:1px solid var(--line,rgba(255,255,255,.18));border-radius:12px;padding:12px 14px;background:rgba(244,234,214,.05)}.back-part.now{border-color:var(--gold);background:rgba(224,176,96,.1)}.back-part b{color:var(--gold-soft,var(--gold));font-weight:600}.back-n{float:inline-end;font-size:13px;opacity:.75}.back-part p{margin:6px 0 0;overflow-wrap:anywhere;clear:both}@media(min-width:900px){.back-sheet{grid-template-columns:repeat(3,1fr)}}
