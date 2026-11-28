@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0e0c13">
+<title>השוואת סגירת פינות</title>
+<style>
+:root { --bg: #14121b; --card: #1d1a27; --ink: #f2ecdf; --muted: #a9a3b8; --line: #34304a; --gold: #e5b95c; --paper: #f4ead6; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; line-height: 1.5; overflow-x: hidden; }
+body { padding: 0 16px 48px; }
+header { max-width: 1400px; margin: 0 auto; padding: 24px 0 8px; }
+h1 { font-size: clamp(1.4rem, 5vw, 2rem); margin: 0 0 6px; color: var(--gold); }
+header p { margin: 0 0 6px; color: var(--muted); font-size: .95rem; }
+main { max-width: 1400px; margin: 0 auto; }
+.row { margin: 28px 0 0; }
+.row h2 { font-size: 1.05rem; margin: 0 0 8px; }
+.row h2 small { color: var(--muted); font-weight: 400; margin-inline-start: 8px; }
+.strip { display: grid; grid-auto-flow: column; grid-auto-columns: min(82vw, 340px); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 10px; overscroll-behavior-x: contain; }
+.tile { scroll-snap-align: start; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px; min-width: 0; }
+.tile.live { border-color: var(--gold); }
+.tile h3 { margin: 0 0 6px; font-size: 1rem; }
+.tile canvas { display: block; width: 100%; aspect-ratio: 1; height: auto; background: var(--paper); border-radius: 6px; }
+.stat { margin: 8px 0 4px; font-size: .95rem; font-weight: 600; }
+.stat span { color: var(--gold); }
+.params { margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: .8rem; }
+.params li { padding: 1px 0; }
+.legend { margin-top: 14px; }
+.legend summary { cursor: pointer; color: var(--gold); }
+.status { color: var(--muted); font-size: .9rem; margin-top: 10px; }
+@media (min-width: 900px) { .strip { grid-auto-columns: minmax(205px, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>בחר את הסגירה שנראית הכי נכונה</h1>
+  <p>כל ציור מוצג בשש תצורות של סגירת פינות. בטלפון מחליקים הצידה בתוך השורה. תצורה A היא מה שעובד היום באתר.</p>
+  <p>מתחת לכל ציור: כמה חללים נסגרו (נצבעו בדיו), והחלל הגדול ביותר שנסגר באחוזים מהדף. חלל בינוני הוא 1% עד 8% מהדף.</p>
+  <p class="status" id="status" role="status">מצייר…</p>
+</header>
+<main id="rows"></main>
+<script>window.NG_LAB = {};</script>
+<script src="../../assets/js/data.js"></script>
+<script src="../app.js"></script>
+<script>
+(() => {
+  'use strict';
+  const api = window.NG_LAB.api, L = api.CORNER_LIVE;
+  // A is the live setting. Each next one is stricter than the last. Keys: see CORNER_LIVE in ../app.js
+  const CONFIGS = [
+    {id: 'A', name: 'תצורה A (כמו היום)', cfg: {}},
+    {id: 'B', name: 'תצורה B (מעט פחות)', cfg: {maxAng: 150, rK: 2.0, rB: 4, capK: 5.5, capB: 10, shK: 4.5, shB: 10, smallArea: 0.002, thinArea: 0.01}},
+    {id: 'C', name: 'תצורה C (מתונה)', cfg: {maxAng: 140, rK: 1.6, rB: 3, capK: 4, capB: 8, shK: 3, shB: 8, smallArea: 0.001, thinArea: 0.005}},
+    {id: 'D', name: 'תצורה D (פינות חדות בלבד)', cfg: {maxAng: 110, rK: 1.6, rB: 3, capK: 4, capB: 8, shK: 3, shB: 8, smallArea: 0.001, thinArea: 0.005}},
+    {id: 'E', name: 'תצורה E (כמעט בלי סגירת חללים)', cfg: {maxAng: 110, rK: 1.3, rB: 2.5, capK: 3, capB: 6, shK: 2.5, shB: 6, smallArea: 0.0005, thinArea: 0.0005, sealMax: 0.0005}},
+    {id: 'F', name: 'תצורה F (פינות בלבד, חללים נשארים)', cfg: {maxAng: 110, rK: 1.3, rB: 2.5, capK: 3, capB: 6, shK: 2.5, shB: 6, sealMax: 0}}
+  ];
+  const pct = v => (v * 100).toLocaleString('he-IL', {maximumFractionDigits: 2}) + '%';
+  const num = v => v.toLocaleString('he-IL', {maximumFractionDigits: 1});
+  function params(c) {
+    const f = Object.assign({}, L, c), w = 10; // a regular line is about 10 units wide on the 1000-unit sheet
+    return [
+      `פינה נסגרת רק אם הזווית חדה מ־${f.maxAng} מעלות`,
+      `רדיוס מעוגל מרבי (קו רגיל): ${num(f.rK * w + f.rB)} יחידות, ${pct((f.rK * w + f.rB) / 1000)} מרוחב הדף`,
+      `הדיו נמתח לאורך הקו עד ${num(f.capK * w + f.capB)} יחידות (בזווית חדה מאוד עד ${num(f.shK * w + f.shB)})`,
+      f.sealMax <= 0 ? 'חללים סגורים לא נצבעים בדיו בכלל' : `חלל סגור קטן מ־${pct(Math.min(f.smallArea, f.sealMax))} מהדף נצבע בדיו`,
+      f.sealMax <= 0 ? 'פסים דקים לא נצבעים בדיו' : `פס דק נצבע בדיו עד ${pct(Math.min(f.thinArea, f.sealMax))} מהדף`
+    ];
+  }
+  const el = (t, p, ...k) => { const e = document.createElement(t); Object.assign(e, p || {}); e.append(...k); return e; };
+  const TITLES = {
+    'paper-1': ['ציור נייר 1', 'שבעה קווים, כמו בהדגמה של מצב נייר (שלב סגירת פינות ראשון)'],
+    'paper-2': ['ציור נייר 2', 'הקווים אחרי הסגירה הראשונה, עם הדמות והקו שלה (שלב סגירת פינות שני)'],
+    'phone-1': ['דף טלפון 1', 'שמונה קווים אקראיים, כמו שמציירים בטלפון'],
+    'phone-2': ['דף טלפון 2', 'עשרה קווים אקראיים'],
+    'phone-3': ['דף טלפון 3', 'שישה קווים אקראיים']
+  };
+  const rows = document.getElementById('rows'), status = document.getElementById('status');
+  const jobs = [], drawings = api.drawings();
+  const results = {};
+  for (const d of drawings) {
+    const [t, sub] = TITLES[d.name];
+    const strip = el('div', {className: 'strip', tabIndex: 0}); strip.setAttribute('aria-label', t);
+    rows.append(el('section', {className: 'row'}, el('h2', {}, t, el('small', {}, sub)), strip));
+    for (const c of CONFIGS) {
+      const cv = el('canvas', {width: 720, height: 720}); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `${t}, ${c.name}`);
+      const stat = el('p', {className: 'stat'}, 'מצייר…');
+      strip.append(el('article', {className: 'tile' + (c.id === 'A' ? ' live' : ''), id: `${d.name}-${c.id}`}, el('h3', {}, c.name), cv, stat, el('ul', {className: 'params'}, ...params(c.cfg).map(s => el('li', {}, s)))));
+      jobs.push({d, c, cv, stat});
+    }
+  }
+  let i = 0;
+  function next() {
+    if (i >= jobs.length) { status.textContent = `הוצגו ${jobs.length} ריבועים.`; window.__lab = {done: true, results}; return; }
+    const {d, c, cv, stat} = jobs[i++];
+    status.textContent = `מצייר ${i} מתוך ${jobs.length}…`;
+    const r = api.render(cv, d, c.cfg);
+    (results[d.name] = results[d.name] || {})[c.id] = r;
+    stat.replaceChildren(`${r.sealed} חללים נסגרו (${r.medium} בינוניים) · הגדול ${r.largest.toLocaleString('he-IL', {maximumFractionDigits: 2})}%`);
+    stat.title = `${r.corners} פינות, ${r.regions} חללים בציור לפני הסגירה`;
+    setTimeout(next, 0);
+  }
+  window.__lab = {done: false, results};
+  setTimeout(next, 30);
+})();
+</script>
+</body>
+</html>
