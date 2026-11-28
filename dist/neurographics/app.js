@@ -426,7 +426,7 @@ function maskOf(sheet) { // barrier raster of the lines and their rounded corner
   // (Owner 2026-11-18: "כשיש חללים קטנים תסגור אותם במילוי", and rule 4: very small closed parts are simply filled)
   const small = area.map((a, l) => !edge[l] && (thin[l] || a < N * 0.003));
   const mid = area.map((a, l) => [cx[l] / a * 1000 / MASK, cy[l] / a * 1000 / MASK]); // centre of each space, in sheet units
-  sheet.mask = {m, lab, area, thin, small, mid, widest, deep}; sheet.maskKey = key;
+  sheet.mask = {m, lab, area, thin, small, mid, widest, deep, edge}; sheet.maskKey = key;
   return sheet.mask;
 }
 // a thin sliver of paper right next to a rounded junction is inked in, as when inking by hand (its colour: the junction's)
@@ -521,15 +521,17 @@ function sliverLayer(sheet) { // the inked slivers as an image (not those whose 
   return c;
 }
 function regionAt(sheet, x, y) { // the region under a point (or next to it, when the point is on a line's anti-aliased edge)
-  const {m, lab, area} = maskOf(sheet), ink = slivers(sheet), sx = Math.round(x * MASK / 1000), sy = Math.round(y * MASK / 1000);
+  const {m, lab, area, edge} = maskOf(sheet), ink = slivers(sheet), sx = Math.round(x * MASK / 1000), sy = Math.round(y * MASK / 1000);
   let id = -1; // on a line's edge, accept only when every free pixel nearby belongs to one space; on the line itself, none
   for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
     const px = sx + dx, py = sy + dy;
     if (px < 0 || py < 0 || px >= MASK || py >= MASK || m[py * MASK + px]) continue;
     const l = lab[py * MASK + px]; if (ink.has(l)) continue; if (id >= 0 && l !== id) return null; id = l;
   }
-  return id >= 0 ? {id, area: area[id]} : null;
+  return id >= 0 ? {id, area: area[id], edge: !!edge[id]} : null;
 }
+// the biggest piece one tap may colour: a cell of the drawing, never the background or a leak out of a gap (Owner 2026-11-28: "הוא צובע חללים גדולים מדיי")
+const tooBig = g => g.area > MASK * MASK * (g.edge ? 0.04 : 0.08);
 function fillLayer(sheet) { // colour behind the lines: each region in the colour last given to it
   const fills = sheet.items.filter(it => it.t === 'f');
   if (!fills.length) return null;
@@ -778,7 +780,7 @@ function makeBoard(key, o = {}) {
   function fillAt(p) {
     const g = regionAt(sheet, p[0], p[1]);
     if (!g) return say(o.paint ? t('ngColorOnLine') : t('ngFillOpen'));
-    if (!o.paint && g.area > MASK * MASK * 0.12) return say(t('ngFillBig'));
+    if (tooBig(g)) return say(t('ngFillBig'));
     // a space holds one colour: a new colour replaces the earlier ones there (kept on the item, so one undo brings them back)
     const color = PAL[cur()], same = [];
     sheet.items.forEach((it, i) => { if (it.t === 'f' && (regionAt(sheet, it.x, it.y) || {}).id === g.id) same.push([i, it]); });
@@ -824,8 +826,8 @@ function demoSheets() {
   const fig = {t: 's', pts: handShape(rnd), color: INK, w: FIG_W, fig: true, id: ++uid};
   const figure = mk(rounded.items.concat([fig, {t: 's', pts: neurographFigure(fig.pts, rnd), color: INK, w: WIDTHS[1], id: ++uid}]));
   const figureRounded = roundAll(figure);
-  const {area, widest, deep} = maskOf(figureRounded), fills = [];
-  area.forEach((a, l) => { if (widest[l] < 5) return; const i = deep[l]; fills.push({t: 'f', x: (i % MASK + 0.5) * 1000 / MASK, y: (Math.floor(i / MASK) + 0.5) * 1000 / MASK, color: PAINT[1 + Math.floor(rnd() * (PAINT.length - 1))], id: ++uid}); });
+  const {area, widest, deep, edge} = maskOf(figureRounded), fills = [];
+  area.forEach((a, l) => { if (widest[l] < 5 || tooBig({area: a, edge: edge[l]})) return; const i = deep[l]; fills.push({t: 'f', x: (i % MASK + 0.5) * 1000 / MASK, y: (Math.floor(i / MASK) + 0.5) * 1000 / MASK, color: PAINT[1 + Math.floor(rnd() * (PAINT.length - 1))], id: ++uid}); });
   const colored = mk(figureRounded.items.concat(fills));
   // field lines: three bold neuro-lines edge to edge over the rounded drawing, crossing one another at clearly non-right angles
   const fieldLines = [0.5, 1.05, 2.1].map(a => ({t: 's', pts: demoLine(rnd, a), color: INK, w: FIELD_W, field: true, id: ++uid}));
