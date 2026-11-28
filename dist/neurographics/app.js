@@ -44,6 +44,7 @@ const lineW = i => Math.round(WIDTHS[i] * (0.65 + Math.random() * 0.7) * 10) / 1
 const WORDS = /[\p{L}\p{N}][\p{L}\p{N}'’\-־]*/gu;
 const TOTAL = 16;
 const WORDS_STEP = 3; // the first list of words
+const MID_STEP = 10; // the re-activation words of "coming back another day": the middle part of the back of the sheet
 const CLOSE_STEP = 14; // the closing list of words: stored apart from the first, never overwriting it
 const FIELD_W = 20; // a field line: bold, but the central figure (FIG_W) stays the thickest
 const FIELD_MAX = 5; // 1 to 5 field lines, by a feeling of enough (a hint, never a block)
@@ -62,6 +63,7 @@ const state = {
   theme: '',
   words: newWords(),
   words2: newWords(),
+  wordsMid: newWords(), // part 2 of the back of the sheet; part 1 is words, part 3 is words2: three lists that never touch one another
   check: ['', '', '', ''],
   check2: ['', '', '', ''],
   changed: ''
@@ -91,7 +93,7 @@ function save(now) {
     liveWords();
     const pack = W => ({text: W.text, phase: W.phase, end: W.end, surprised: [...W.surprised]});
     sess.set({v: 1, step: state.step, mode: state.mode, figDone: state.figDone, theme: state.theme, changed: state.changed, check: state.check, check2: state.check2,
-      words: pack(state.words), words2: pack(state.words2), items: state.sheets.main.items.map(plainItem)});
+      words: pack(state.words), words_mid: pack(state.wordsMid), words2: pack(state.words2), items: state.sheets.main.items.map(plainItem)});
   };
   if (now) run(); else saveT = setTimeout(run, 250);
 }
@@ -109,7 +111,7 @@ function restore() {
     if (phase === 'run' && !(w.end > Date.now())) phase = 'done';
     return {text: str(w.text), phase, end: +w.end || 0, surprised: new Set(Array.isArray(w.surprised) ? w.surprised : [])};
   };
-  state.words = unpack(d.words); state.words2 = unpack(d.words2);
+  state.words = unpack(d.words); state.words2 = unpack(d.words2); state.wordsMid = unpack(d.words_mid); // sessions saved before the middle list simply start it empty
   if (Array.isArray(d.items)) {
     state.sheets.main.items = d.items.filter(it => it && (it.t === 's' ? Array.isArray(it.pts) && it.pts.length : it.t === 'r' ? Array.isArray(it.keys) : it.t === 'f'));
     for (const it of state.sheets.main.items) { uid = Math.max(uid, it.id || 0); if (it.t === 's') it.color = INK; }
@@ -948,7 +950,10 @@ const STEPS = [
     state.theme.trim() ? h('p', {class: 'ng-by'}, `${t('ngThemeLabel')}: ${state.theme.trim()}`) : null,
     h('p', {class: 'ng-label'}, t('ngResHow')),
     h('ol', {class: 'ng-list rules'}, [1, 2, 3].map(i => h('li', {}, t('ngRes' + i)))),
-    muted('ngResNote')),
+    muted('ngResNote'), note('ngBackNote2'),
+    h('label', {class: 'ng-label', for: 'wordsMid'}, t('ngMidLabel')),
+    h('textarea', {class: 'ng-text', id: 'wordsMid', rows: '4', placeholder: t('ngWordsPh'), 'aria-label': t('ngMidLabel'), oninput: e => { state.wordsMid.text = e.target.value; refreshBack(); save(); }}, state.wordsMid.text),
+    backSheet(2)),
   // 12. field lines: bold neuro-lines from edge to edge, 1 to 5, never at a right angle (draft text for Sandra's approval)
   () => {
     const texts = [title('ngFieldTitle'), lead('ngFieldText'), h('ul', {class: 'ng-list rules'}, [1, 2, 3, 4, 5, 6].map(i => h('li', {}, t('ngField' + i)))), note('ngFieldTip')];
@@ -1012,9 +1017,23 @@ function finishWords() {
   W.phase = 'done'; save(true);
   if (state.step === (W === state.words2 ? CLOSE_STEP : WORDS_STEP)) { renderStep(false); $('announce').textContent = t('ngTimeUp'); }
 }
+/* the back of the sheet: offline, the words are written on the back of the page, in three parts (1 before, 2 in the middle, 3 at the end) */
+function backSheet(active) {
+  const el = h('section', {class: 'ng-back', 'aria-labelledby': 'backT' + active});
+  el.dataset.active = active; fillBack(el); return el;
+}
+function fillBack(el) {
+  const active = +el.dataset.active, lists = [state.words, state.wordsMid, state.words2];
+  el.replaceChildren(h('p', {class: 'ng-label', id: 'backT' + active}, t('ngBackTitle')),
+    h('div', {class: 'back-sheet'}, lists.map((W, i) => { const w = wordList(W.text);
+      return h('div', {class: 'back-part' + (i + 1 === active ? ' now' : '')},
+        h('b', {}, t('ngBackP' + (i + 1))), h('span', {class: 'back-n'}, i + 1 === active ? t('ngBackHere') : t('ngWordCount', {n: w.length})),
+        h('p', {class: w.length ? '' : 'ng-muted'}, w.length ? w.join(' · ') : t('ngBackEmpty'))); })));
+}
+const refreshBack = () => { const el = document.querySelector('.ng-back'); if (el) fillBack(el); };
 function wordsStep(W, closing) { // W: this step's own list (the first or the closing one); never the other's
   const root = h('div', {class: 'ng-cols narrow ng-single'});
-  const head = closing ? [title('ngCloseTitle'), lead('ngCloseText')] : [title('ngS6Title'), lead('ngS6Text')];
+  const head = closing ? [title('ngCloseTitle'), lead('ngCloseText'), note('ngBackNote3')] : [title('ngS6Title'), lead('ngS6Text'), note('ngBackNote1')];
   if (state.theme.trim()) head.push(h('p', {class: 'ng-by'}, `${t('ngThemeLabel')}: ${state.theme.trim()}`));
   const first = wordList(state.words.text); // the first list stays as it was; the closing step only shows it
   if (closing && first.length) head.push(h('details', {class: 'ng-first'}, h('summary', {}, t('ngCloseFirst', {n: first.length})), h('p', {class: 'ng-muted', id: 'firstList'}, first.join(' · '))));
@@ -1022,7 +1041,7 @@ function wordsStep(W, closing) { // W: this step's own list (the first or the cl
   const count = h('p', {class: 'words-count', 'aria-live': 'off'}, t('ngWordCount', {n: wordList(W.text).length}));
   const timer = h('div', {class: 'timer', role: 'timer', 'aria-label': t('ngTimeLeft')}, fmt(Math.max(0, W.phase === 'run' ? W.end - Date.now() : W.phase === 'done' ? 0 : 120000)));
   const bar = h('div', {class: 't-bar', 'aria-hidden': 'true'}, h('i'));
-  area.addEventListener('input', () => { W.text = area.value; count.textContent = t('ngWordCount', {n: wordList(area.value).length}); save(); });
+  area.addEventListener('input', () => { W.text = area.value; refreshBack(); count.textContent = t('ngWordCount', {n: wordList(area.value).length}); save(); });
   const start = () => {
     W.phase = 'run'; W.end = Date.now() + 120000; save(true);
     renderStep(false);
@@ -1042,7 +1061,7 @@ function wordsStep(W, closing) { // W: this step's own list (the first or the cl
       }}, w))),
       h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => { W.phase = 'idle'; W.text = ''; W.surprised = new Set(); save(true); renderStep(false); }}, t('ngTryAgain')));
   }
-  root.append(...head, ...parts);
+  root.append(...head, ...parts, backSheet(closing ? 3 : 1));
   if (W.phase === 'run') { const bi = bar.querySelector('i'); bi.style.transform = `scaleX(${Math.max(0, W.end - Date.now()) / 120000})`; ensureWordsTimer(); }
   return root;
 }
@@ -1084,7 +1103,7 @@ function renderStep(focus = true) {
   if (focus) { const ti = document.getElementById('stepTitle'); if (ti) ti.focus({preventScroll: true}); window.scrollTo({top: 0, behavior: reduced() ? 'auto' : 'smooth'}); }
 }
 function go(n) { stopWordsIfRunning(); state.step = Math.max(0, Math.min(TOTAL - 1, n)); if (state.step > 0 && !state.mode) state.mode = 'phone'; save(true); renderStep(); }
-function restart() { stopWordsIfRunning(); state.sheets = {main: newSheet()}; state.mode = null; state.figDone = false; state.theme = ''; state.words = newWords(); state.words2 = newWords(); state.check = ['', '', '', '']; state.check2 = ['', '', '', '']; state.changed = ''; sess.clear(); go(0); }
+function restart() { stopWordsIfRunning(); state.sheets = {main: newSheet()}; state.mode = null; state.figDone = false; state.theme = ''; state.words = newWords(); state.words2 = newWords(); state.wordsMid = newWords(); state.check = ['', '', '', '']; state.check2 = ['', '', '', '']; state.changed = ''; sess.clear(); go(0); }
 
 /* ---------- language ---------- */
 function applyLang() {
