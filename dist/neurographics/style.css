@@ -162,3 +162,5 @@
 .ng-anim.ng-pair{grid-template-columns:1fr 1fr;margin-top:0}
 .ng-many{color:var(--gold-soft)}
 @media (max-width:520px){.ng-choice-btns .btn{flex:1 1 100%}}
+
+.ng-back{margin:22px 0 0}.back-sheet{display:grid;gap:10px}.back-part{border:1px solid var(--line,rgba(255,255,255,.18));border-radius:12px;padding:12px 14px;background:rgba(244,234,214,.05)}.back-part.now{border-color:var(--gold);background:rgba(224,176,96,.1)}.back-part b{color:var(--gold-soft,var(--gold));font-weight:600}.back-n{float:inline-end;font-size:13px;opacity:.75}.back-part p{margin:6px 0 0;overflow-wrap:anywhere;clear:both}@media(min-width:900px){.back-sheet{grid-template-columns:repeat(3,1fr)}}
