@@ -124,6 +124,17 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
 const unit = v => { const l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; };
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const DEG = Math.PI / 180;
+// The corner-closing knobs. CORNER_LIVE is what the guide uses; the comparison page (corner-lab/) swaps in stricter sets.
+const CORNER_LIVE = {
+  maxAng: 165, // a wedge between two lines is rounded only when it is sharper than this (degrees); the fillet fades out over the last 45
+  rK: 2.6, rB: 5, // largest fillet radius = rK x (the thicker line's width) + rB, in sheet units (1000 = the whole sheet)
+  capK: 7, capB: 12, // how far the ink may run along a line = capK x width + capB
+  shK: 6, shB: 12, // the same for a very sharp wedge (under 30 degrees): a long thin tongue of ink
+  smallArea: 0.003, // a closed space under this share of the sheet is inked in
+  thinArea: 0.02, // a thin sliver (about a line's width) is inked in only while under this share of the sheet
+  sealMax: 1 // never ink a closed space above this share of the sheet (1 = no extra limit)
+};
+let CC = CORNER_LIVE;
 function segCross(a, b, c, d) {
   const r = [b[0] - a[0], b[1] - a[1]], s = [d[0] - c[0], d[1] - c[1]];
   const den = r[0] * s[1] - r[1] * s[0];
@@ -272,7 +283,7 @@ function junctions(sheet) {
     for (let k = 0; k < rays.length; k++) {
       const ra = rays[k], rb = rays[(k + 1) % rays.length];
       let th = rb.ang - ra.ang; if (th <= 0) th += 2 * Math.PI;
-      if (th >= 165 * DEG || th < 1.5 * DEG) continue;
+      if (th >= CC.maxAng * DEG || th < 1.5 * DEG) continue;
       const ev2 = ra.e === rb.e ? ra.e : nd.ev.find(e => (e.a === ra.n && e.b === rb.n) || (e.a === rb.n && e.b === ra.n));
       const P = ev2 ? ev2.p : nd.p;
       const ua = ra.u, ub = rb.u;
@@ -280,15 +291,15 @@ function junctions(sheet) {
       let nb = [-ub[1], ub[0]]; if (dot(nb, ua) < 0) nb = [-nb[0], -nb[1]];
       const ha = ra.w / 2, hb = rb.w / 2, maxW = Math.max(ra.w, rb.w);
       const id = [I[ra.n].id + (ra.sign > 0 ? '+' : '-'), I[rb.n].id + (rb.sign > 0 ? '+' : '-')].sort().join('|') + '@' + Math.round(P[0] / 2) + ',' + Math.round(P[1] / 2);
-      const x = clamp((165 * DEG - th) / (45 * DEG), 0, 1);
-      let r = (2.6 * maxW + 5) * dense * x * x * (3 - 2 * x) * (1 + 0.1 * jitter(id)); // full below 120 deg, fading out towards 165
+      const x = clamp((CC.maxAng * DEG - th) / (45 * DEG), 0, 1);
+      let r = (CC.rK * maxW + CC.rB) * dense * x * x * (3 - 2 * x) * (1 + 0.1 * jitter(id)); // full below 120 deg, fading out towards 165
       const X0 = solveC(na, nb, ha, hb), X1 = solveC(na, nb, ha + 1, hb + 1), Xs = [X1[0] - X0[0], X1[1] - X0[1]];
       const ta0 = dot(X0, ua), tas = dot(Xs, ua), tb0 = dot(X0, ub), tbs = dot(Xs, ub);
       // how far along each line the ink may run. A shallow wedge (under 30 deg) is solid already where the two lines overlap
       // (up to t0); past that it gets a long thin tongue of ink, still capped, so it never runs along the whole line
       const shallow = th < 30 * DEG;
-      const capOf = (ray, t0) => shallow ? Math.min(0.8 * ray.avail, 0.45 * ray.next, t0 + (6 * maxW + 12) * (ray.curved ? 0.7 : 1))
-        : Math.min(0.8 * ray.avail, 0.45 * ray.next, (7 * maxW + 12) * dense) * (ray.curved ? 0.7 : 1);
+      const capOf = (ray, t0) => shallow ? Math.min(0.8 * ray.avail, 0.45 * ray.next, t0 + (CC.shK * maxW + CC.shB) * (ray.curved ? 0.7 : 1))
+        : Math.min(0.8 * ray.avail, 0.45 * ray.next, (CC.capK * maxW + CC.capB) * dense) * (ray.curved ? 0.7 : 1);
       const ca = capOf(ra, ta0), cb = capOf(rb, tb0);
       if (![ta0, tas, tb0, tbs].every(Number.isFinite) || tas <= 0 || tbs <= 0) continue;
       if (ta0 < 0 || tb0 < 0 || ta0 >= ca || tb0 >= cb) continue;
@@ -421,10 +432,10 @@ function maskOf(sheet) { // barrier raster of the lines and their rounded corner
     if (x0 < MASK - 1) v = Math.min(v, dist[i + 1] + 1); if (y < MASK - 1) { v = Math.min(v, dist[i + MASK] + 1); if (x0 < MASK - 1) v = Math.min(v, dist[i + MASK + 1] + 1.4); if (x0 > 0) v = Math.min(v, dist[i + MASK - 1] + 1.4); } dist[i] = v; }
   const widest = new Float32Array(area.length), deep = new Int32Array(area.length), edge = new Uint8Array(area.length), cx = new Float64Array(area.length), cy = new Float64Array(area.length);
   for (let i = 0; i < N; i++) { const l = lab[i]; if (l < 0) continue; if (dist[i] > widest[l]) { widest[l] = dist[i]; deep[l] = i; } const x0 = i % MASK; cx[l] += x0; cy[l] += (i - x0) / MASK; if (x0 === 0 || x0 === MASK - 1 || i < MASK || i >= N - MASK) edge[l] = 1; }
-  const thin = area.map((a, l) => !edge[l] && a < N * 0.02 && widest[l] <= 3.6);
+  const thin = area.map((a, l) => !edge[l] && a < N * Math.min(CC.thinArea, CC.sealMax) && widest[l] <= 3.6);
   // small closed spaces (under about 0.3% of the sheet, some 55 x 55 units): inked in with the corner beside them
   // (Owner 2026-11-18: "כשיש חללים קטנים תסגור אותם במילוי", and rule 4: very small closed parts are simply filled)
-  const small = area.map((a, l) => !edge[l] && (thin[l] || a < N * 0.003));
+  const small = area.map((a, l) => !edge[l] && (thin[l] || a < N * Math.min(CC.smallArea, CC.sealMax)));
   const mid = area.map((a, l) => [cx[l] / a * 1000 / MASK, cy[l] / a * 1000 / MASK]); // centre of each space, in sheet units
   sheet.mask = {m, lab, area, thin, small, mid, widest, deep, edge}; sheet.maskKey = key;
   return sheet.mask;
@@ -1106,6 +1117,44 @@ document.querySelectorAll('[data-lang-link]').forEach(a => a.addEventListener('c
   liveWords(); save(true); // the words and the running timer carry over to the new language
   lang = next; history.replaceState(null, '', '?lang=' + lang); applyLang(); renderStep(false);
 }));
+/* ---------- corner-lab: the comparison page (corner-lab/) loads this file with window.NG_LAB set and gets the engine, not the guide ---------- */
+if (window.NG_LAB) {
+  const N2 = MASK * MASK, withCfg = (cfg, f) => { const was = CC; CC = Object.assign({}, CORNER_LIVE, cfg); try { return f(); } finally { CC = was; } };
+  const strokes = (rnd, n, w) => Array.from({length: n}, () => ({t: 's', pts: sampleLine(rnd), color: INK, w: w(rnd), id: ++uid}));
+  const roundAll = sh => { const keys = sharpCorners(sh).map(c => c.id); sh.items.push({t: 'r', keys, id: ++uid}); return keys.length; };
+  // every drawing the guide has (the paper-mode sheets, built exactly as demoSheets() builds them) and a few random sheets like those drawn in phone mode
+  const drawings = () => {
+    const rnd = seeded(1117), lines = [1, 0, 2, 1, 0, 2, 1].map(k => ({t: 's', pts: demoLine(rnd), color: INK, w: WIDTHS[k] * (0.85 + rnd() * 0.3), id: ++uid}));
+    const fig = {t: 's', pts: handShape(rnd), color: INK, w: FIG_W, fig: true, id: ++uid};
+    const figLine = {t: 's', pts: neurographFigure(fig.pts, rnd), color: INK, w: WIDTHS[1], id: ++uid};
+    const hand = (seed, n) => { const r = seeded(seed); return strokes(r, n, q => Math.round(WIDTHS[1] * (0.65 + q() * 0.7) * 10) / 10); };
+    return [
+      {name: 'paper-1', stages: [lines]},
+      {name: 'paper-2', stages: [lines, [fig, figLine]]},
+      {name: 'phone-1', stages: [hand(11, 8)]},
+      {name: 'phone-2', stages: [hand(22, 10)]},
+      {name: 'phone-3', stages: [hand(33, 6)]}
+    ];
+  };
+  const analyse = (A, B, SL) => { // closed spaces of the drawing before the last rounding that are inked solid after it
+    const tot = new Float64Array(A.area.length), cov = new Float64Array(A.area.length);
+    for (let i = 0; i < N2; i++) { const l = A.lab[i]; if (l < 0) continue; tot[l]++; if (B.m[i] || (B.lab[i] >= 0 && SL.has(B.lab[i]))) cov[l]++; }
+    const sealed = [];
+    A.area.forEach((a, l) => { if (cov[l] / tot[l] >= 0.85) sealed.push(a / N2 * 100); });
+    sealed.sort((x, y) => y - x);
+    return {sealed: sealed.length, largest: sealed.length ? sealed[0] : 0, medium: sealed.filter(p => p >= 1 && p <= 8).length, regions: A.area.length};
+  };
+  window.NG_LAB.api = {CORNER_LIVE, drawings, render(canvas, drawing, cfg) {
+    return withCfg(cfg, () => {
+      const sh = newSheet(); let before = null, corners = 0;
+      for (const st of drawing.stages) { sh.items.push(...st); before = {items: sh.items.slice()}; corners = roundAll(sh); }
+      const W = canvas.width; paintBase(canvas.getContext('2d'), sh, W);
+      const A = maskOf(before), B = maskOf(sh); slivers(sh);
+      return Object.assign({corners}, analyse(A, B, sh.sl));
+    });
+  }};
+  return;
+}
 $('backBtn').addEventListener('click', () => go(state.step - 1));
 $('nextBtn').addEventListener('click', () => go(state.step + 1));
 restore();
