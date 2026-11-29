@@ -36,7 +36,7 @@ main { max-width: 1400px; margin: 0 auto; }
 <body>
 <header>
   <h1>בחר את הסגירה שנראית הכי נכונה</h1>
-  <p>כל ציור מוצג בשש תצורות של סגירת פינות. בטלפון מחליקים הצידה בתוך השורה. תצורה A היא מה שעובד היום באתר.</p>
+  <p>כל ציור מוצג בשש תצורות של סגירת פינות. בטלפון מחליקים הצידה בתוך השורה. תצורה E היא מה שעובד עכשיו באתר.</p>
   <p>מתחת לכל ציור: כמה חללים נסגרו (נצבעו בדיו), והחלל הגדול ביותר שנסגר באחוזים מהדף. חלל בינוני הוא 1% עד 8% מהדף.</p>
   <p class="status" id="status" role="status">מצייר…</p>
 </header>
@@ -50,11 +50,11 @@ main { max-width: 1400px; margin: 0 auto; }
   const api = window.NG_LAB.api, L = api.CORNER_LIVE;
   // A is the live setting. Each next one is stricter than the last. Keys: see CORNER_LIVE in ../app.js
   const CONFIGS = [
-    {id: 'A', name: 'תצורה A (כמו היום)', cfg: {}},
+    {id: 'A', name: 'A (הקודם)', cfg: {maxAng: 165, rK: 2.6, rB: 5, capK: 7, capB: 12, shK: 6, shB: 12, smallArea: 0.003, thinArea: 0.02, sealMax: 1}},
     {id: 'B', name: 'תצורה B (מעט פחות)', cfg: {maxAng: 150, rK: 2.0, rB: 4, capK: 5.5, capB: 10, shK: 4.5, shB: 10, smallArea: 0.002, thinArea: 0.01}},
     {id: 'C', name: 'תצורה C (מתונה)', cfg: {maxAng: 140, rK: 1.6, rB: 3, capK: 4, capB: 8, shK: 3, shB: 8, smallArea: 0.001, thinArea: 0.005}},
     {id: 'D', name: 'תצורה D (פינות חדות בלבד)', cfg: {maxAng: 110, rK: 1.6, rB: 3, capK: 4, capB: 8, shK: 3, shB: 8, smallArea: 0.001, thinArea: 0.005}},
-    {id: 'E', name: 'תצורה E (כמעט בלי סגירת חללים)', cfg: {maxAng: 110, rK: 1.3, rB: 2.5, capK: 3, capB: 6, shK: 2.5, shB: 6, smallArea: 0.0005, thinArea: 0.0005, sealMax: 0.0005}},
+    {id: 'E', name: 'תצורה E (נבחרה – ברירת מחדל)', cfg: {maxAng: 110, rK: 1.3, rB: 2.5, capK: 3, capB: 6, shK: 2.5, shB: 6, smallArea: 0.0005, thinArea: 0.0005, sealMax: 0.0005}},
     {id: 'F', name: 'תצורה F (פינות בלבד, חללים נשארים)', cfg: {maxAng: 110, rK: 1.3, rB: 2.5, capK: 3, capB: 6, shK: 2.5, shB: 6, sealMax: 0}}
   ];
   const pct = v => (v * 100).toLocaleString('he-IL', {maximumFractionDigits: 2}) + '%';

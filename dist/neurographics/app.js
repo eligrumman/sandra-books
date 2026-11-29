@@ -124,15 +124,15 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
 const unit = v => { const l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; };
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const DEG = Math.PI / 180;
-// The corner-closing knobs. CORNER_LIVE is what the guide uses; the comparison page (corner-lab/) swaps in stricter sets.
+// The corner-closing knobs. CORNER_LIVE is config E (Owner 2026-11-29, nearly no closing) and is what the guide uses; the comparison page (corner-lab/) swaps in stricter sets.
 const CORNER_LIVE = {
-  maxAng: 165, // a wedge between two lines is rounded only when it is sharper than this (degrees); the fillet fades out over the last 45
-  rK: 2.6, rB: 5, // largest fillet radius = rK x (the thicker line's width) + rB, in sheet units (1000 = the whole sheet)
-  capK: 7, capB: 12, // how far the ink may run along a line = capK x width + capB
-  shK: 6, shB: 12, // the same for a very sharp wedge (under 30 degrees): a long thin tongue of ink
-  smallArea: 0.003, // a closed space under this share of the sheet is inked in
-  thinArea: 0.02, // a thin sliver (about a line's width) is inked in only while under this share of the sheet
-  sealMax: 1 // never ink a closed space above this share of the sheet (1 = no extra limit)
+  maxAng: 110, // a wedge between two lines is rounded only when it is sharper than this (degrees); the fillet fades out over the last 45
+  rK: 1.3, rB: 2.5, // largest fillet radius = rK x (the thicker line's width) + rB, in sheet units (1000 = the whole sheet)
+  capK: 3, capB: 6, // how far the ink may run along a line = capK x width + capB
+  shK: 2.5, shB: 6, // the same for a very sharp wedge (under 30 degrees): a long thin tongue of ink
+  smallArea: 0.0005, // a closed space under this share of the sheet is inked in
+  thinArea: 0.0005, // a thin sliver (about a line's width) is inked in only while under this share of the sheet
+  sealMax: 0.0005 // never ink a closed space above this share of the sheet (1 = no extra limit)
 };
 let CC = CORNER_LIVE;
 function segCross(a, b, c, d) {
