@@ -881,7 +881,7 @@ const STEPS = [
         h('button', {type: 'button', class: 'btn btn-solid gold', id: 'choosePaper', onclick: () => choose('paper')}, t('ngChoosePaper')),
         h('button', {type: 'button', class: 'btn btn-ghost', id: 'choosePhone', onclick: () => choose('phone')}, t(phoneKey()))));
     return h('div', {class: 'ng-hero'},
-      h('div', {}, h('p', {class: 'ng-by'}, t('ngBy')), h('h1', {tabindex: '-1', id: 'stepTitle'}, t('ngS1Title')), lead('ngS1Lead'), choice,
+      h('div', {}, h('p', {class: 'ng-by'}, t('ngBy')), h('h2', {tabindex: '-1', id: 'stepTitle'}, t('ngS1Title')), lead('ngS1Lead'), choice,
         h('div', {class: 'ng-card'}, h('span', {class: 'ng-label'}, t('ngMatTitle')),
           h('ul', {class: 'ng-list'}, [1, 2, 3, 4, 5].map(i => h('li', {}, t('ngMat' + i)))))),
       h('figure', {}, h('img', {src: `../assets/img/works/spiral-${sizes[0]}.webp`, srcset: sizes.map(s => `../assets/img/works/spiral-${s}.webp ${s}w`).join(', '), sizes: '(max-width:900px) 100vw, 45vw', width: m.w, height: m.h, alt: `${title2}, ${L(['סנדרה לייפר', 'Сандра Лейфер', 'Sandra Leifer'])}`, style: `background:${m.c}`}),
@@ -1126,6 +1126,7 @@ function applyLang() {
   const base = lang === 'he' ? '../' : '../' + lang + '/';
   $('homeLink').href = base; $('siteLink').href = base;
   document.querySelectorAll('[data-bio-link]').forEach(a => { a.href = base + 'about/'; });
+  $('ngSeoLink').href = base + 'neurographica/';
   document.querySelector('footer span').textContent = `© ${new Date().getFullYear()} Sandra Leifer`;
   store.set('sl-lang', lang);
 }
