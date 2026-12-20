@@ -458,7 +458,9 @@ function ngLanding(lang) {
   const X = NG[lang], S = SEO[lang], T = SITE.text[lang], up = '../'.repeat(lang === 'he' ? 1 : 2);
   const url = SITE_URL + ngPath(lang), sim = `${up}neurographics/?lang=${lang}`;
   const wa = SITE.waLink(X.wa + '\n' + url);
-  const ngWorks = works.filter(w => w.kind === 'neuro');
+  // Owner 2026-12-20: Gaze of Nature (tree-tears) and Self-Portrait (stargaze) are not NeuroGraphica works: they stay in the other galleries, not on this landing
+  const NG_NOT = new Set(['tree-tears', 'stargaze']);
+  const ngWorks = works.filter(w => w.kind === 'neuro' && !NG_NOT.has(w.id));
   const hero = works.find(w => w.id === 'spiral'), hm = IMAGES.works.spiral;
   const thumb = id => IMAGES.works[id].s.includes(480) || fs.existsSync(path.join(DIST, imgUrl(id, 480))) ? 480 : 800;
   const ogImage = `${SITE_URL}assets/img/og-neurographica-${lang}.jpg`;
