@@ -64,7 +64,7 @@ const homeUrl = lang => SITE_URL + prefix(lang);
 const workPath = (id, lang) => `${prefix(lang)}works/${id}/`;
 const bioPath = lang => `${prefix(lang)}about/`;
 // keyword link to the NeuroGraphica landing, added to the footer of the works, about and body-art pages (SEO, investor#893)
-const NG_LINK = {he: 'נוירוגרפיקה – מה זה ואיך מתחילים', ru: 'Нейрографика – что это и как начать', en: 'Neurographic art (Neurographica) – what it is'};
+const NG_LINK = {he: 'סדנת נוירוגרפיקה – מה זה ואיך מתחילים', ru: 'Мастер-класс по нейрографике – что это и как начать', en: 'Neurographica workshop – what it is and how to start'};
 const ngLink = (lang, up) => `<a href="${up}${prefix(lang)}neurographica/" data-ng-landing>${esc(NG_LINK[lang])}</a>`;
 const bodyPath = lang => `${prefix(lang)}body-art/`;
 
@@ -477,6 +477,9 @@ function ngLanding(lang) {
       step: X.steps.map(([name, text], i) => ({'@type': 'HowToStep', position: i + 1, name, text, url: `${url}#step-${i + 1}`}))},
     {'@type': 'FAQPage', '@id': url + '#faq', inLanguage: lang,
       mainEntity: X.faq.map(([q, a]) => ({'@type': 'Question', name: q, acceptedAnswer: {'@type': 'Answer', text: a}}))},
+    {'@type': 'Service', '@id': url + '#service', name: X.svc[0], serviceType: X.svc[0], description: X.svc[1], inLanguage: lang,
+      provider: {'@type': 'Person', '@id': SITE_URL + '#sandra', name: S.name, url: SITE_URL}, areaServed: {'@type': 'Country', name: 'Israel'},
+      availableChannel: {'@type': 'ServiceChannel', servicePhone: '+972535380014'}},
     {'@type': 'BreadcrumbList', '@id': url + '#crumbs', itemListElement: [
       {'@type': 'ListItem', position: 1, name: S.name, item: homeUrl(lang)},
       {'@type': 'ListItem', position: 2, name: X.crumb, item: url}]}
@@ -595,7 +598,8 @@ ${X.facts.map(f => `      <li>${esc(f)}</li>`).join('\n')}
 <section class="ngl-sec ngl-wide" id="classes" aria-labelledby="h-classes">
   <h2 id="h-classes">${esc(X.classH)}</h2>
   <p>${esc(X.class)}</p>
-  <div class="ngl-photos">${photo('ws-1')}${photo('ws-8')}</div>
+${X.classTry ? `  <p>${esc(X.classTry[0])} <a href="${sim}">${esc(X.classTry[1])}</a>.</p>
+` : ''}  <div class="ngl-photos">${photo('ws-1')}${photo('ws-8')}</div>
   <p class="ngl-cta"><a class="btn btn-solid" href="${esc(wa)}" target="_blank" rel="noopener" data-wa>${esc(X.ctaBook)}</a></p>
   <p class="ngl-phone">${esc(X.phone)} <a href="tel:+972535380014"><bdi dir="ltr">+972 53-538-0014</bdi></a></p>
 </section>

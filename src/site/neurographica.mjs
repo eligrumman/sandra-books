@@ -6,12 +6,12 @@
 // No prices, dates, student numbers, reviews or online-course claims: Sandra has not given any.
 export const NG = {
   ru: {
-    title: 'Нейрографика в Израиле: обучение и онлайн-гид | Сандра Лейфер',
-    desc: 'Что такое нейрографика и как рисовать по методу Пискарёва: бесплатный онлайн-гид, работы и занятия с Сандрой Лейфер, инструктором НейроГрафики в Израиле.',
+    title: 'Мастер-класс по нейрографике в Израиле: Сандра Лейфер | онлайн-гид',
+    desc: 'Мастер-класс по нейрографике с Сандрой Лейфер, инструктором и супервизором НейроГрафики в Израиле: группы, частные уроки, онлайн-гид. Запись в WhatsApp.',
     ogAlt: 'Нейрографика с Сандрой Лейфер',
     crumb: 'Нейрографика',
     nav: {guide: 'Онлайн-гид', works: 'Работы', faq: 'Вопросы', about: 'О Сандре', tales: 'Сказки'},
-    h1: 'Нейрографика', h1Sub: 'с Сандрой Лейфер: онлайн-гид, обучение и занятия в Израиле',
+    h1: 'Мастер-класс по нейрографике', h1Sub: 'с Сандрой Лейфер: занятия и онлайн-гид в Израиле',
     lead: 'Нейрографика (НейроГрафика) — это метод рисования, который создал психолог Павел Пискарёв в 2014 году. Рисунок строится из свободных «нейролиний», острые углы на их пересечениях скругляют, лист собирают в одну композицию и раскрашивают. Уметь рисовать не нужно: важны не навыки, а внимание к линии, телу и чувствам.',
     by: 'Сандра Лейфер — художница, преподаватель изобразительного искусства с более чем 20-летним опытом, инструктор и супервизор НейроГрафики. Живёт и работает в Израиле.',
     ctaBook: 'Записаться на занятие в WhatsApp',
@@ -78,15 +78,16 @@ export const NG = {
     end: 'Напишите Сандре в WhatsApp и договоритесь о занятии по нейрографике.',
     phone: 'Телефон и WhatsApp:',
     home: 'Сандра Лейфер',
-    homeLink: 'Нейрографика: что это и как учиться с Сандрой'
+    homeLink: 'Мастер-класс по нейрографике с Сандрой: что это и как учиться',
+    svc: ['Мастер-класс по нейрографике', 'Групповые мастер-классы по нейрографике, индивидуальные занятия и творческие лаборатории для детей и взрослых с Сандрой Лейфер. Формат, место и время согласуются в WhatsApp.']
   },
   he: {
-    title: 'נוירוגרפיקה: לימוד, מדריך אונליין ומפגשים בישראל | סנדרה לייפר',
-    desc: 'מה זה נוירוגרפיקה ואיך מציירים בשיטה של פיסקרב: מדריך אונליין חינמי, עבודות, סדנאות ומפגשים עם סנדרה לייפר, מדריכה וסופרוויזרית בנוירוגרפיקה בישראל.',
+    title: 'סדנת נוירוגרפיקה בישראל עם סנדרה לייפר | מדריך אונליין חינמי',
+    desc: 'סדנת נוירוגרפיקה עם סנדרה לייפר, מדריכה וסופרוויזרית בנוירוגרפיקה בישראל: סדנאות קבוצתיות ושיעורים פרטניים, מדריך אונליין חינמי ועבודות. תיאום בוואטסאפ.',
     ogAlt: 'נוירוגרפיקה עם סנדרה לייפר',
     crumb: 'נוירוגרפיקה',
     nav: {guide: 'מדריך אונליין', works: 'עבודות', faq: 'שאלות', about: 'סנדרה', tales: 'אגדות'},
-    h1: 'נוירוגרפיקה', h1Sub: 'עם סנדרה לייפר: מדריך אונליין, לימוד ומפגשים בישראל',
+    h1: 'סדנת נוירוגרפיקה', h1Sub: 'עם סנדרה לייפר: מפגשים, לימוד ומדריך אונליין',
     lead: 'נוירוגרפיקה היא שיטת ציור שפיתח הפסיכולוג פאבל פיסקרב בשנת 2014. הציור נבנה מ״קווים נוירוגרפיים״ חופשיים, את הפינות החדות בחיתוכים מעגלים, מחברים את הדף לקומפוזיציה אחת וצובעים. לא צריך לדעת לצייר: מה שחשוב הוא תשומת הלב לקו, לגוף ולרגשות.',
     by: 'סנדרה לייפר היא אמנית ומורה לאמנות חזותית עם יותר מעשרים שנות ניסיון, מדריכה וסופרוויזרית בנוירוגרפיקה. חיה ועובדת בישראל.',
     ctaBook: 'לתאם מפגש בוואטסאפ',
@@ -135,11 +136,15 @@ export const NG = {
     ],
     bio: 'לביוגרפיה המלאה',
     portraitAlt: 'סנדרה לייפר',
-    classH: 'סדנאות ומפגשי נוירוגרפיקה עם סנדרה',
-    class: 'סנדרה מנחה שיעורים פרטניים, סדנאות קבוצתיות ומעבדות יצירה לילדים ולמבוגרים. את הפורמט, המקום, השפה והזמן מתאמים אישית: כתבו לסנדרה בוואטסאפ.',
+    classH: 'סדנת נוירוגרפיקה: פרטי הסדנה',
+    class: 'סנדרה לייפר, מדריכה וסופרוויזרית בנוירוגרפיקה, מנחה סדנאות נוירוגרפיקה קבוצתיות, שיעורים פרטניים ומעבדות יצירה לילדים ולמבוגרים. אין צורך לדעת לצייר. מביאים דף נייר לבן, טוש שחור, עט ג׳ל דק, טוש עבה אחד וכמה טושים צבעוניים בלי ברק מתכתי. את הפורמט, המקום, השפה והזמן מתאמים אישית בוואטסאפ: 053-538-0014.',
+    classTry: ['לא בטוחים? נסו קודם את', 'המדריך האונליין החינמי'],
     wa: 'שלום סנדרה, קראתי על נוירוגרפיקה באתר שלך ואשמח לתאם מפגש נוירוגרפיקה.',
     faqH: 'שאלות נפוצות על נוירוגרפיקה',
     faq: [
+      ['איך נרשמים לסדנת נוירוגרפיקה?', 'כותבים לסנדרה בוואטסאפ: 053-538-0014. את הפורמט, המקום, השפה והזמן מתאמים אישית.'],
+      ['האם יש סדנת נוירוגרפיקה לילדים?', 'סנדרה מנחה מעבדות יצירה לילדים ולמבוגרים. לתיאום כותבים לה בוואטסאפ: 053-538-0014.'],
+      ['סדנה קבוצתית או שיעור פרטני?', 'סנדרה מנחה גם סדנאות נוירוגרפיקה קבוצתיות וגם שיעורים פרטניים. את הפורמט מתאמים אישית בוואטסאפ: 053-538-0014.'],
       ['מה זה נוירוגרפיקה?', 'נוירוגרפיקה היא שיטת ציור שבה מקווים נוירוגרפיים חופשיים, עיגול פינות וצבע נבנה ציור סביב בקשה אישית. את השיטה פיתח הפסיכולוג פאבל פיסקרב בשנת 2014.'],
       ['צריך לדעת לצייר?', 'לא. בנוירוגרפיקה לא צריך טכניקה אמנותית: מציירים קווים וצורות פשוטים, והעיקר הוא לשים לב לתחושות בזמן העבודה.'],
       ['מה צריך למפגש נוירוגרפיקה?', 'דף נייר לבן, טוש שחור, עט ג׳ל דק, טוש עבה אחד וכמה טושים צבעוניים בלי ברק מתכתי.'],
@@ -153,15 +158,16 @@ export const NG = {
     end: 'כתבו לסנדרה בוואטסאפ ותתאמו מפגש נוירוגרפיקה.',
     phone: 'טלפון ווואטסאפ:',
     home: 'סנדרה לייפר',
-    homeLink: 'נוירוגרפיקה: מה זה ואיך לומדים עם סנדרה'
+    homeLink: 'סדנת נוירוגרפיקה עם סנדרה: מה זה ואיך לומדים',
+    svc: ['סדנת נוירוגרפיקה', 'סדנאות נוירוגרפיקה קבוצתיות, שיעורים פרטניים ומעבדות יצירה לילדים ולמבוגרים עם סנדרה לייפר. הפורמט, המקום והזמן מתואמים בוואטסאפ.']
   },
   en: {
-    title: 'NeuroGraphica: Learn Online and in Israel with Sandra Leifer',
-    desc: 'What NeuroGraphica (neurographic art) is and how to draw it: a free online guide, works and sessions with Sandra Leifer, a NeuroGraphica instructor in Israel.',
+    title: 'Neurographica Workshop in Israel with Sandra Leifer | Free Online Guide',
+    desc: 'Neurographica workshops with Sandra Leifer, NeuroGraphica instructor and supervisor in Israel: group and private sessions, free online guide. Book on WhatsApp.',
     ogAlt: 'NeuroGraphica with Sandra Leifer',
     crumb: 'NeuroGraphica',
     nav: {guide: 'Online guide', works: 'Works', faq: 'Questions', about: 'About Sandra', tales: 'Fairy tales'},
-    h1: 'NeuroGraphica', h1Sub: 'with Sandra Leifer: a free online guide, learning and sessions in Israel',
+    h1: 'Neurographica workshop', h1Sub: 'with Sandra Leifer: sessions, learning and a free online guide in Israel',
     lead: 'NeuroGraphica (also called neurographics or neurographic art) is a drawing method created by the psychologist Pavel Piskarev in 2014. A drawing is built from free “neuro-lines”; the sharp corners where they cross are rounded, the sheet is joined into one composition and then colored. You do not need to know how to draw: what matters is attention to the line, the body and the feelings.',
     by: 'Sandra Leifer is an artist and visual-arts teacher with more than 20 years of teaching experience, and a NeuroGraphica instructor and supervisor. She lives and works in Israel.',
     ctaBook: 'Book a session on WhatsApp',
@@ -228,6 +234,7 @@ export const NG = {
     end: 'Write to Sandra on WhatsApp and arrange a NeuroGraphica session.',
     phone: 'Phone and WhatsApp:',
     home: 'Sandra Leifer',
-    homeLink: 'NeuroGraphica: what it is and how to learn it with Sandra'
+    homeLink: 'Neurographica workshop with Sandra: what it is and how to learn it',
+    svc: ['Neurographica workshop', 'Group NeuroGraphica workshops, private lessons and creative laboratories for children and adults with Sandra Leifer. The format, place and time are arranged on WhatsApp.']
   }
 };

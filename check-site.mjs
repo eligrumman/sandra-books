@@ -391,7 +391,7 @@ console.log(`PASS: ${ids.length} works in ${series.size} series with images, ${S
     const h = read(dir + 'index.html'), url = SITE_URL + dir;
     assert.ok(h.includes(`<html lang="${l}" dir="${l === 'he' ? 'rtl' : 'ltr'}">`), `${dir}: lang and dir`);
     assert.equal((h.match(/<h1[\s>]/g) || []).length, 1, `${dir}: exactly one h1`);
-    assert.ok(/<h1>[^<]*(Нейрографика|נוירוגרפיקה|NeuroGraphica)/.test(h), `${dir}: the h1 names the method`);
+    assert.ok(/<h1>[^<]*(нейрографик|נוירוגרפיקה|neurographica)/i.test(h), `${dir}: the h1 names the method`);
     assert.ok((h.match(/<h2[\s>]/g) || []).length >= 6, `${dir}: h2 sections`);
     assert.ok(/<title>[^<]{30,}<\/title>/.test(h) && /<meta name="description" content="[^"]{80,160}">/.test(h), `${dir}: title and description (<= 160 characters)`);
     assert.ok(h.includes(`<link rel="canonical" href="${url}">`), `${dir}: canonical`);
