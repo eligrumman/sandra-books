@@ -26,7 +26,7 @@ function srcset(id, max) {
   const m = IMG.works[id]; if (!m) return {src: `${BASE}assets/img/works/${id}-800.webp`};
   const widths = m.s.filter(w => !max || w <= max);
   return {
-    src: `${BASE}assets/img/works/${id}-${widths.includes(1600) ? 1600 : widths[0]}.webp`,
+    src: `${BASE}assets/img/works/${id}-${widths.includes(800) ? 800 : widths[0]}.webp`, // 800 fallback: srcset/sizes pick bigger files only where needed
     srcset: widths.map(w => `${BASE}assets/img/works/${id}-${w}.webp ${Math.min(w, m.w)}w`).join(', ')
   };
 }
