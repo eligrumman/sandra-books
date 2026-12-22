@@ -3,6 +3,7 @@
 <title>התערוכה של סנדרה לייפר</title><link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
 <meta name="description" content="התערוכה הווירטואלית של סנדרה לייפר: ארבעה חדרים, כל יצירה בגודלה האמיתי, ובסוף חדר הבודי־ארט. עם פרטים, תיאור וקישור לרכישה. Виртуальная выставка Сандры Лейфер · Sandra Leifer’s virtual exhibition.">
 <link rel="canonical" href="https://sandraleifer.com/museum/">
+<link rel="modulepreload" href="../assets/vendor/three.module.min.js"><link rel="modulepreload" href="makeup-room.js"><link rel="modulepreload" href="../assets/vendor/Reflector.js">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Sandra Leifer"><meta property="og:locale" content="he_IL"><meta property="og:locale:alternate" content="ru_RU"><meta property="og:locale:alternate" content="en_US">
 <meta property="og:title" content="התערוכה של סנדרה לייפר"><meta property="og:description" content="התערוכה הווירטואלית של סנדרה לייפר: ארבעה חדרים, כל יצירה בגודלה האמיתי, ובסוף חדר הבודי־ארט."><meta property="og:url" content="https://sandraleifer.com/museum/">
 <meta property="og:image" content="https://sandraleifer.com/assets/img/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
@@ -50,7 +51,7 @@ canvas.drag{cursor:grabbing}
   .lrow{justify-content:flex-start}
   .ldesc{max-height:min(52vh,480px)}
 }
-.help{position:fixed;z-index:20;top:76px;inset-inline-end:18px;font-size:13px;color:#f1ece4;background:rgba(14,12,18,.85);border:1px solid rgba(255,255,255,.15);padding:8px 12px;border-radius:10px;max-width:230px;line-height:1.6;transition:opacity .4s}
+.help{position:fixed;z-index:20;top:calc(78px + env(safe-area-inset-top));inset-inline-end:18px;font-size:13px;color:#f1ece4;background:rgba(14,12,18,.85);border:1px solid rgba(255,255,255,.15);padding:8px 12px;border-radius:10px;max-width:230px;line-height:1.6;transition:opacity .4s}
 .help.hide{opacity:0}
 @media (pointer:coarse){.help{display:none}}
 
@@ -130,17 +131,26 @@ body,.ui,.joy,.help,button{-webkit-user-select:none;user-select:none;-webkit-tou
 .joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 4px 14px rgba(0,0,0,.4);transition:transform .15s}
 .joy.active i{transition:none}
 @media (pointer:coarse){.joy{display:block}}
+.ui button:focus-visible,.lrow button:focus-visible,.lrow a:focus-visible,.langs button:focus-visible,.cbar .back:focus-visible,.zclose:focus-visible,.loading button:focus-visible,.loading a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+/* no WebGL: the works as a plain grid, each linking to its page */
+.nogl{overflow:auto!important}
+.nogl .loading{position:static;min-height:100%;display:block;padding:88px 16px 40px;overflow:visible}
+.nogl .loading h1{font-size:clamp(44px,8vw,96px)}
+.nogl .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;max-width:1100px;margin:10px auto 28px;text-align:center}
+.nogl .grid a{color:#eee;text-decoration:none;font-size:14px}
+.nogl .grid img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;background:#222;margin-bottom:6px}
+.nogl h2{font-family:var(--serif);font-size:40px;margin:26px 0 0}
 </style>
 <script type="importmap">{"imports":{"three":"../assets/vendor/three.module.min.js"}}</script>
 <script src="../assets/js/analytics.js" defer></script>
 </head><body>
 <header class="cbar"><span class="lft"><a class="back" id="back" href="../"></a><button class="back lobby" id="lobby" type="button" hidden></button></span><span class="right"><span class="langs"><button type="button" data-lang="he">עב</button><button type="button" data-lang="ru">RU</button><button type="button" data-lang="en">EN</button></span><span class="name">Sandra <b>Leifer</b></span></span></header>
-<div class="loading" id="loading"><div><h1 id="ltitle"></h1><p id="lsub"></p><p class="ltitles" id="ltitles"></p><a class="lbio" id="lbio"></a><nav class="lrooms" id="lrooms"><a class="lbio" data-room="paint" href="?room=paint"></a><a class="lbio" data-room="hidden" href="?room=hidden"></a><a class="lbio" data-room="neuro" href="?room=neuro"></a><a class="lbio" id="lroom" href="?room=mirror" data-mirror-room-link data-room="mirror"></a></nav><div class="bar"><i id="bar"></i></div><button id="enter" hidden></button></div></div>
+<div class="loading" id="loading"><div><h1 id="ltitle"></h1><p id="lsub"></p><p class="ltitles" id="ltitles"></p><a class="lbio" id="lbio"></a><nav class="lrooms" id="lrooms"><a class="lbio" data-room="paint" href="?room=paint"></a><a class="lbio" data-room="hidden" href="?room=hidden"></a><a class="lbio" data-room="neuro" href="?room=neuro"></a><a class="lbio" id="lroom" href="?room=mirror" data-mirror-room-link data-room="mirror"></a></nav><div class="bar"><i id="bar"></i></div><button type="button" id="enter" hidden></button></div></div>
 <div class="dock" id="dock">
 <div class="label" id="label" aria-live="polite"><span class="room" id="lr"></span><b id="lt"></b><span class="lm" id="lm"></span><span class="lp" id="lp"></span><span class="lh" id="lh"></span><div class="ldesc" id="ld"></div><div class="lrow"><button type="button" class="lmore" id="lmore" aria-expanded="false" aria-controls="ld"></button><button type="button" id="lzoom"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M11 8.5v5M8.5 11h5"/></svg><span class="txt"></span></button><a id="lask" href="../#contact"><span class="long"></span><span class="short"></span></a></div></div>
-<div class="ui"><button id="left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><button id="tour"><span class="ico" aria-hidden="true"></span><span class="txt"></span></button><button id="right"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+<div class="ui"><button type="button" id="left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><button type="button" id="tour"><span class="ico" aria-hidden="true"></span><span class="txt"></span></button><button type="button" id="right"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
 </div>
-<div class="zoom" id="zoom" hidden><img id="zimg" alt="" draggable="false"><button type="button" class="zclose" id="zclose">✕</button><span class="zhint" id="zhint"></span></div>
+<div class="zoom" id="zoom" hidden role="dialog" aria-modal="true"><img id="zimg" alt="" draggable="false"><button type="button" class="zclose" id="zclose"><span aria-hidden="true">✕</span></button><span class="zhint" id="zhint"></span></div>
 <div class="help" id="help"></div>
 <div class="joy" id="joy"><i id="knob"></i></div>
 
@@ -180,7 +190,7 @@ function info(id) {
 }
 const onCanvas = id => /холст/i.test(CATALOG[id].med[1]);
 const size = id => work(id).s.split('×').map(n => parseFloat(n) / 100); // catalog "W × H" in cm
-const MAT = .08, BORDER = .025, LABEL = {w: .3, h: .15, gap: .08}, SPACE = .7;
+const MAT = .08, BORDER = .025, LABEL = {w: .45, h: .22, gap: .08}, SPACE = .7;
 const frameOf = id => { const [w, h] = size(id), k = onCanvas(id) ? .025 : MAT + BORDER; return {w, h, fw: w + 2 * k, fh: h + 2 * k, canvas: onCanvas(id)}; };
 const unit = id => frameOf(id).fw + LABEL.gap + LABEL.w;
 // rooms in visiting order; each has its own wall colour and light, and opens off the lobby:
@@ -220,10 +230,36 @@ ROOMS.forEach((r, i) => {
 });
 
 /* ---------- scene ---------- */
-const renderer = new THREE.WebGLRenderer({antialias: true});
+// no WebGL (an old phone, a locked-down browser, a lost GPU): the works as a plain grid, each linking to its page
+function noWebGL(err) {
+  console.warn('museum: no WebGL', err);
+  document.documentElement.lang = lang; document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
+  document.documentElement.classList.add('nogl'); document.body.classList.add('nogl');
+  for (const id of ['dock', 'help', 'joy', 'zoom']) $(id)?.remove();
+  $('back').textContent = t('back'); $('back').href = '../' + (lang === 'he' ? '' : lang + '/');
+  $('ltitle').innerHTML = t('title'); $('lsub').hidden = true; $('lrooms').hidden = true; $('lbio').hidden = true;
+  $('ltitles').textContent = SITE.text[lang].footTitles; document.querySelector('#loading .bar').hidden = true; $('enter').hidden = true;
+  const box = $('loading').firstElementChild, base = '../' + (lang === 'he' ? '' : lang + '/') + 'works/';
+  ROOMS.forEach((r, i) => {
+    const ids = r.works.filter(id => SITE.works.some(w => w.id === id)); if (!ids.length) return;
+    const h = document.createElement('h2'); h.textContent = `${t('room')} ${i + 1} · ` + (r.makeup ? t('mirror') : seriesText(r.kind, 0)); box.append(h);
+    const grid = document.createElement('div'); grid.className = 'grid';
+    for (const id of ids) { const a = document.createElement('a'), img = document.createElement('img'), title = L(work(id).t);
+      a.href = base + id + '/'; img.src = C.src(id, 480); img.alt = title; img.loading = 'lazy'; img.decoding = 'async'; a.append(img, title); grid.append(a); }
+    box.append(grid);
+  });
+}
+let renderer;
+try { renderer = new THREE.WebGLRenderer({antialias: true}); if (!renderer.getContext()) throw new Error('no context'); }
+catch (err) { noWebGL(err); await new Promise(() => {}); }
 renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.25;
 document.body.prepend(renderer.domElement);
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+// the GPU can drop the context (a phone under memory pressure, a driver reset): stop drawing, and carry on when it comes back (three re-uploads everything)
+let lost = false, rafId = 0, awake = 0; // awake: frames still to draw before the loop rests (it draws only while something moves)
+renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; cancelAnimationFrame(rafId); rafId = 0; console.warn('museum: WebGL context lost'); });
+renderer.domElement.addEventListener('webglcontextrestored', () => { lost = false; console.warn('museum: WebGL context restored'); wake(60); });
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#0c0b0f'); scene.fog = new THREE.Fog('#0c0b0f', 30, 60);
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .05, 80);
 camera.rotation.order = 'YXZ';
@@ -235,7 +271,7 @@ const sun = new THREE.DirectionalLight('#ffffff', .35); sun.position.set(3, 8, 4
 const live = [];
 function canvasTex(w, h, draw, repeat) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
-  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = maxAniso;
   if (repeat) { tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(...repeat); }
   return tx;
 }
@@ -310,7 +346,9 @@ floorOf(2 * HUB.x, 2 * HUB.z, hub, 0, 0);
   })}));
   inlay.rotation.x = -Math.PI / 2; inlay.position.y = .004; hub.add(inlay); }
 const hubSpot = {pos: new THREE.Vector3(0, 1.65, HUB.spot), yaw: 0, pitch: -.02}; // where you stand in the lobby: looking at room 1's doorway, the others to the sides and behind
-camera.position.copy(hubSpot.pos);
+// M9: on a wide screen stand further back, so the signs over the side doorways are whole in view; a tall phone keeps the nearer spot
+const hubZ = () => { hubSpot.pos.z = innerWidth / innerHeight > 1.2 ? 6.3 : HUB.spot; return hubSpot.pos; };
+camera.position.copy(hubZ());
 
 /* ---------- the rooms, each off its doorway in the lobby ---------- */
 const doorPicks = []; // a tap on a doorway (or its sign) in the lobby walks into that room
@@ -345,19 +383,40 @@ for (const [i, r] of ROOMS.entries()) {
 
 /* ---------- hang every work ---------- */
 function drawLabel(c, cw, chh, id) {
-  const f = info(id), rtl = lang === 'he', x = rtl ? cw - 34 : 34, max = cw - 68, font = fontOf();
+  // a museum label: dark ink on off-white, the title large, the details in a plain medium weight (1024 x 512 for a 45 x 22 cm card)
+  const f = info(id), rtl = lang === 'he', x = rtl ? cw - 56 : 56, max = cw - 112, font = fontOf();
   c.direction = rtl ? 'rtl' : 'ltr'; c.textAlign = rtl ? 'right' : 'left';
-  c.fillStyle = '#f7f3ec'; c.fillRect(0, 0, cw, chh); c.strokeStyle = '#d9cfc0'; c.lineWidth = 3; c.strokeRect(1.5, 1.5, cw - 3, chh - 3);
-  c.fillStyle = '#1e1a17'; fit(c, f.title, 700, 76, '"Amatic SC"', max, 30); c.fillText(f.title, x, 92);
-  c.fillStyle = '#4a433d'; fit(c, f.medium, 400, 30, font, max, 14); c.fillText(f.medium, x, 160);
-  fit(c, f.size, 400, 30, font, max, 14); c.fillText(f.size, x, 208);
-  if (f.price) { c.fillStyle = f.sold ? '#7a7068' : '#8a5a12'; fit(c, f.price, f.sold ? 400 : 500, 32, font, max, 14); c.fillText(f.price, x, 270); }
+  c.fillStyle = '#f8f5ef'; c.fillRect(0, 0, cw, chh); c.strokeStyle = '#cfc4b3'; c.lineWidth = 4; c.strokeRect(2, 2, cw - 4, chh - 4);
+  c.fillStyle = '#16120f'; fit(c, f.title, 700, 150, '"Amatic SC"', max, 84); c.fillText(f.title, x, 168);
+  c.fillStyle = '#2b2520'; fit(c, f.medium, 500, 44, font, max, 26); c.fillText(f.medium, x, 268);
+  fit(c, f.size, 500, 44, font, max, 26); c.fillText(f.size, x, 340);
+  if (f.price) { c.fillStyle = f.sold ? '#4f4740' : '#6e4306'; fit(c, f.price, 500, 50, font, max, 26); c.fillText(f.price, x, 440); }
 }
 const loader = new THREE.TextureLoader(), hung = [], hiRes = !matchMedia('(pointer:coarse)').matches;
 let loaded = 0;
 // load every script the labels use (fonts arrive per alphabet)
 const fonts = () => Promise.all(['700 40px "Amatic SC"', '400 20px Fredoka', '500 20px Fredoka', '400 20px Comfortaa'].map(f => document.fonts.load(f, 'Aa אב Жж ₪').catch(() => {})));
-await fonts();
+// textures: a small file for every work first (the room you start in first), a sharper one as you come near (M4)
+const lowMem = (navigator.deviceMemory || 8) <= 4 || !hiRes, queue = [], doneIn = {}; let active = 0, started = false, hotRoom = 0;
+function fetchTex(url, pri, ok, err) { queue.push({url, pri, ok, err}); pump(); }
+function pump() {
+  if (!started) return;
+  while (active < 6 && queue.length) {
+    queue.sort((a, b) => a.pri() - b.pri()); const j = queue.shift(); active++;
+    loader.load(j.url, tx => { active--; j.ok(tx); wake(); pump(); }, undefined, e => { active--; console.warn('museum: texture failed', j.url, e); j.err?.(e); wake(); pump(); });
+  }
+}
+function crop(tx, f) {
+  const ir = tx.image.width / tx.image.height, ar = f.w / f.h;
+  if (ir > ar) { tx.repeat.x = ar / ir; tx.offset.x = (1 - tx.repeat.x) / 2; } else { tx.repeat.y = ir / ar; tx.offset.y = (1 - tx.repeat.y) / 2; }
+  tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = maxAniso; return tx;
+}
+function upgrade(h, pri) {
+  if (h.station || h.hiState) return; h.hiState = 'loading';
+  fetchTex(C.src(h.id, h.want), () => pri, tx => { if (h.hiState !== 'loading') return tx.dispose(); h.hiState = 'on'; h.hi = crop(tx, h.f); h.mat.map = h.hi; h.mat.color.set('#ffffff'); h.mat.needsUpdate = true; },
+    () => { h.hiState = 'failed'; });
+}
+function downgrade(h) { if (h.hiState === 'on' && h.lo) { h.mat.map = h.lo; h.mat.needsUpdate = true; h.hi.dispose(); h.hi = null; } if (h.hiState !== 'failed') h.hiState = null; }
 function hang(id, ri, fc, x) {
   const r = ROOMS[ri], f = frameOf(id), cy = f.canvas ? 1.55 : 1.5, i = hung.length;
   const g = new THREE.Group(); g.position.set(...fc.pos); g.rotation.y = fc.rot; g.translateX(x + f.fw / 2); g.position.y = cy; g.translateZ(.04);
@@ -366,20 +425,21 @@ function hang(id, ri, fc, x) {
   const mat = new THREE.MeshBasicMaterial({color: '#222'});
   const pic = new THREE.Mesh(new THREE.PlaneGeometry(f.w, f.h), mat); pic.position.z = f.canvas ? .024 : .018; g.add(pic);
   // real proportions: crop the photo a little rather than stretch it when it is not cut exactly like the work
-  loader.load(C.src(id, f.canvas && hiRes ? 1600 : 800), tx => {
-    const ir = tx.image.width / tx.image.height, ar = f.w / f.h;
-    if (ir > ar) { tx.repeat.x = ar / ir; tx.offset.x = (1 - tx.repeat.x) / 2; } else { tx.repeat.y = ir / ar; tx.offset.y = (1 - tx.repeat.y) / 2; }
-    tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; mat.map = tx; mat.color.set('#ffffff'); mat.needsUpdate = true; loaded++; progress();
-  });
+  const done = () => { loaded++; doneIn[ri] = (doneIn[ri] || 0) + 1; progress(); };
+  // every work has a 480px file (the wall's phone thumbnails), though images.js lists only 800 and up; if it fails, the 800 file, then a dark placeholder
+  const pri = () => (ri === hotRoom ? 0 : 100) + i * .01, put = tx => {
+    const h = hung[i]; h.lo = crop(tx, f); if (h.hiState !== 'on') { mat.map = h.lo; mat.color.set('#ffffff'); mat.needsUpdate = true; } done();
+  };
+  fetchTex(C.src(id, 480).replace(/-\d+\.webp$/, '-480.webp'), pri, put, () => fetchTex(C.src(id, 800), pri, put, () => { mat.color.set('#3a332d'); done(); }));
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(f.fw * 2.4 + .6, f.fh * 2.2 + .6), new THREE.MeshBasicMaterial({map: r.pool, transparent: true, depthWrite: false})); glow.position.set(0, .25, -.03); g.add(glow);
   const lamp = new THREE.Mesh(new THREE.CylinderGeometry(.04, .07, .22, 12), new THREE.MeshStandardMaterial({color: '#111'})); lamp.position.set(0, H - .35 - cy, .9); lamp.rotation.x = .9; g.add(lamp);
   // the wall label, level with the bottom of the frame, to the right of the work
   const off = f.fw / 2 + LABEL.gap + LABEL.w / 2;
-  const plaque = new THREE.Mesh(new THREE.PlaneGeometry(LABEL.w, LABEL.h), new THREE.MeshBasicMaterial({map: textTex(640, 320, (c, cw, chh) => drawLabel(c, cw, chh, id))}));
+  const plaque = new THREE.Mesh(new THREE.PlaneGeometry(LABEL.w, LABEL.h), new THREE.MeshBasicMaterial({map: textTex(1024, 512, (c, cw, chh) => drawLabel(c, cw, chh, id))}));
   plaque.position.set(off, -f.fh / 2 + LABEL.h / 2, .005); g.add(plaque);
   r.g.add(g); g.updateMatrixWorld(true); pic.userData.index = i;
   const q = g.getWorldQuaternion(new THREE.Quaternion());
-  hung.push({id, room: ri, pic, center: g.getWorldPosition(new THREE.Vector3()), normal: new THREE.Vector3(0, 0, 1).applyQuaternion(q), right: new THREE.Vector3(1, 0, 0).applyQuaternion(q), h: f.fh, fw: f.fw, iw: f.w, ih: f.h, off});
+  hung.push({id, room: ri, pic, center: g.getWorldPosition(new THREE.Vector3()), normal: new THREE.Vector3(0, 0, 1).applyQuaternion(q), right: new THREE.Vector3(1, 0, 0).applyQuaternion(q), h: f.fh, fw: f.fw, iw: f.w, ih: f.h, off, mat, f, want: hiRes && (f.canvas || devicePixelRatio > 1.5) ? 1600 : 800});
 }
 for (const [ri, r] of ROOMS.entries()) {
   if (r.makeup) continue;
@@ -414,19 +474,27 @@ function photo(id, wid) {
   return {src: f(800), hi: f(1600), big: f(1600), w: b.w, h: b.h, credit: b.credit || null, year: b.group === 'events' ? b.year : null};
 }
 const mk = makeupRoom({scene, parent: rm.g, drawBack: drawBack(rm.ink, rm.sub), renderer, camera, room: rm, H, WALL, DOOR, low: !hiRes || Math.min(innerWidth, innerHeight) < 600, textTex, canvasTex, fit, fontOf, drawSign, photo,
-  title: id => L(work(id).t), events: () => t('events'), rtl: () => lang === 'he', onLoad: () => { loaded++; progress(); }});
+  title: id => L(work(id).t), events: () => t('events'), rtl: () => lang === 'he', onLoad: () => { loaded++; doneIn[MR] = (doneIn[MR] || 0) + 1; progress(); },
+  load: (url, ok, err) => fetchTex(url, () => (MR === hotRoom ? 0 : 100) + 50, ok, err), wake: () => wake(), maxAniso});
 for (const it of mk.items) { const i = hung.length; it.room = MR; for (const m of it.picks) m.userData.index = i; hung.push(it); }
 // the mirrors show this room (makeup-room.js) and the lobby seen through its doorway: the lobby and the lights join layer 1
 scene.updateMatrixWorld(true);
 hub.traverse(o => o.layers.enable(1)); scene.traverse(o => { if (o.isLight) o.layers.enable(1); });
-function progress() { $('bar').style.width = (loaded / hung.length * 100) + '%'; if (loaded >= Math.min(6, hung.length)) $('enter').hidden = false; }
+// the way in opens once the room you start in has its pictures; the rest keep arriving behind you
+// (staying in the lobby, the first works seen through room 1's doorway are enough)
+function progress() {
+  const all = hung.filter(h => h.room === hotRoom).length || 1, need = toRoom == null && startAt < 0 || toRoom === LOBBY ? Math.min(8, all) : all, have = Math.min(need, doneIn[hotRoom] || 0);
+  if ($('bar')) $('bar').style.width = (have / need * 100) + '%'; if ((have >= need || loaded >= hung.length) && $('enter')) $('enter').hidden = false;
+}
 // a work's page links here with ?work=<id>: walk straight to it; ?room=<key> walks into that room (?room=mirror: the body-art page, the old /mirror-room/ address),
 // ?room=hub stays in the lobby
 const startAt = hung.findIndex(h => !h.station && h.id === new URLSearchParams(location.search).get('work'));
 const roomOf = key => { const k = key === 'hub' ? LOBBY : ROOMS.findIndex(r => r.key === key); return k >= 0 || key === 'hub' ? k : null; }; // null: not a room
 let toRoom = roomOf(new URLSearchParams(location.search).get('room'));
+const hotOf = () => toRoom != null && toRoom >= 0 ? toRoom : startAt >= 0 ? hung[startAt].room : 0;
+hotRoom = hotOf(); started = true; pump(); setTimeout(() => { if ($('enter')) $('enter').hidden = false; }, 20000);
 $('enter').onclick = () => { const l = $('loading'); l.style.opacity = 0; l.style.pointerEvents = 'none'; setTimeout(() => l.remove(), 800); if (toRoom === LOBBY) goToHub(); else if (toRoom != null) goToRoom(toRoom); else if (startAt >= 0) goTo(startAt); };
-document.querySelectorAll('#lrooms a').forEach(a => a.onclick = e => { e.preventDefault(); toRoom = roomOf(a.dataset.room); if (!$('enter').hidden) $('enter').click(); else applyLang(); });
+document.querySelectorAll('#lrooms a').forEach(a => a.onclick = e => { e.preventDefault(); toRoom = roomOf(a.dataset.room); hotRoom = hotOf(); if (!$('enter').hidden) $('enter').click(); else applyLang(); });
 
 /* ---------- the card ---------- */
 const label = $('label'), desc = $('ld'), dock = $('dock');
@@ -479,16 +547,19 @@ function zAt(f, cx, cy) { // scale by f around a screen point
   const ns = Math.max(1, Math.min(8, zs * f)), k = ns / zs, ox = cx - innerWidth / 2, oy = cy - innerHeight / 2;
   zx = ox - (ox - zx) * k; zy = oy - (oy - zy) * k; zs = ns; if (zs === 1) { zx = -zw / 2; zy = -zh / 2; } zApply();
 }
+let zoomBack = null;
+function closeZoom() { zoom.hidden = true; pointers.clear(); zoomBack?.focus?.(); zoomBack = null; wake(); }
 function openZoom(i) {
-  const h = hung[i], id = h.work || h.id; stopTour();
+  const h = hung[i], id = h.work || h.id; stopTour(); zoomBack = document.activeElement;
   zimg.alt = h.station && !h.work ? seriesText('body', 0) : L(work(id).t); zimg.style.transform = ''; zoom.hidden = false;
   zimg.onload = () => { zw = zimg.offsetWidth; zh = zimg.offsetHeight; zFit(); };
   zimg.src = h.zoomSrc || C.src(id, 2400); // a mirror-room photo: its largest file (zoomSrc)
   if (zimg.complete && zimg.naturalWidth) zimg.onload();
+  $('zclose').focus();
 }
 $('lzoom').onclick = () => { if (shown < 0) return; if (shown === focused) openZoom(shown); else { zoomAfter = shown; goTo(shown); } };
-$('zclose').onclick = () => { zoom.hidden = true; pointers.clear(); };
-addEventListener('keydown', e => { if (e.key === 'Escape' && !zoom.hidden) zoom.hidden = true; });
+$('zclose').onclick = closeZoom;
+addEventListener('keydown', e => { if (e.key === 'Escape' && !zoom.hidden) closeZoom(); });
 zoom.addEventListener('wheel', e => { e.preventDefault(); zAt(Math.exp(-e.deltaY * .0015), e.clientX, e.clientY); }, {passive: false});
 zoom.addEventListener('dblclick', e => { if (zs > 1.01) zFit(); else zAt(2.5, e.clientX, e.clientY); });
 zoom.addEventListener('pointerdown', e => { if (e.target === $('zclose')) return; zoom.setPointerCapture(e.pointerId); pointers.set(e.pointerId, {x: e.clientX, y: e.clientY}); zmoved = 0; if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); } });
@@ -512,18 +583,18 @@ function regionOf(p) {
   return LOBBY;
 }
 const keys = {};
-addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if (e.key.startsWith('Arrow')) e.preventDefault(); stopTour(); });
-addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if (e.key.startsWith('Arrow')) e.preventDefault(); stopTour(); wake(); });
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; wake(); });
 // joystick for touch screens: up = forward, sideways = step aside
 let held = 0, joyX = 0; const joy = $('joy'), knob = $('knob');
 function joyMove(e) { const r = joy.getBoundingClientRect(), R = r.width / 2; let dx = e.clientX - r.left - R, dy = e.clientY - r.top - R; const d = Math.hypot(dx, dy); if (d > R * .7) { dx *= R * .7 / d; dy *= R * .7 / d; }
-  knob.style.transform = `translate(${dx}px,${dy}px)`; held = -dy / (R * .7); joyX = dx / (R * .7); }
+  knob.style.transform = `translate(${dx}px,${dy}px)`; held = -dy / (R * .7); joyX = dx / (R * .7); wake(); }
 joy.addEventListener('pointerdown', e => { e.preventDefault(); joy.setPointerCapture(e.pointerId); joy.classList.add('active'); stopTour(); joyMove(e); });
 joy.addEventListener('pointermove', e => { if (joy.classList.contains('active')) joyMove(e); });
 ['pointerup', 'pointercancel'].forEach(ev => joy.addEventListener(ev, () => { joy.classList.remove('active'); knob.style.transform = ''; held = 0; joyX = 0; }));
 const cv = renderer.domElement; let drag = null, moved = 0;
 cv.addEventListener('pointerdown', e => { drag = {x: e.clientX, y: e.clientY}; moved = 0; cv.classList.add('drag'); cv.setPointerCapture(e.pointerId); });
-cv.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved += Math.abs(dx) + Math.abs(dy); yaw += dx * .004; pitch = Math.max(-.6, Math.min(.6, pitch + dy * .003)); drag = {x: e.clientX, y: e.clientY}; if (moved > 4) { glide = null; focused = -1; zoomAfter = -1; viewing(false); stopTour(); } });
+cv.addEventListener('pointermove', e => { if (!drag) return; wake(); const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved += Math.abs(dx) + Math.abs(dy); yaw += dx * .004; pitch = Math.max(-.6, Math.min(.6, pitch + dy * .003)); drag = {x: e.clientX, y: e.clientY}; if (moved > 4) { glide = null; focused = -1; zoomAfter = -1; viewing(false); stopTour(); } });
 cv.addEventListener('pointerup', e => { cv.classList.remove('drag'); drag = null; if (moved < 6) pick(e); });
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 // clicking a work brings it into focus in front of you; only a work in focus opens up close
@@ -548,8 +619,12 @@ function goTo(i) {
   // wide screens show the work with its wall label; phones fill the space with the painting itself, past the mat and label (its details are in the bar)
   const fr = {cx, cy, fwN, fhN, tanH, tanV, wide};
   if (h.view) { const v = h.view(fr); return travel(v.pos, v.yaw, v.pitch, h.room); }
-  const spanW = wide ? h.fw + LABEL.gap + LABEL.w + .25 : h.iw + .03, spanH = wide ? h.h + .25 : h.ih + .03, mid = wide ? (h.off + LABEL.w / 2 - h.fw / 2) / 2 : 0;
-  const dist = Math.min(ROOMS[h.room].d - 1, W - 1.2, Math.max(wide ? .8 : .35, spanW / (fwN * tanH), spanH / (fhN * tanV)));
+  upgrade(h, -10); // the sharper file for the work you walk to, ahead of everything else
+  // the picture itself fills the free part of the screen (M1: ~70% of its height on a desktop), with a little wall around it; the card stays beside it, never over it (M3)
+  const spanW = wide ? h.iw * 1.1 + .04 : h.iw + .03, spanH = wide ? h.ih * 1.18 + .04 : h.ih + .03, mid = 0;
+  // the only limit: keep in front of the opposite wall
+  const ln = h.normal.clone().applyQuaternion(ROOMS[h.room].g.getWorldQuaternion(new THREE.Quaternion()).invert()), room = Math.abs(ln.z) > Math.abs(ln.x) ? ROOMS[h.room].d - .6 : W - .6;
+  const dist = Math.min(room, Math.max(wide ? .4 : .3, spanW / (fwN * tanH), spanH / (fhN * tanV)));
   const target = h.center.clone().addScaledVector(h.normal, dist).addScaledVector(h.right, mid - cx * dist * tanH);
   target.y = Math.max(.9, Math.min(2.6, h.center.y - cy * dist * tanV));
   travel(target, Math.atan2(h.normal.x, h.normal.z), 0, h.room);
@@ -566,8 +641,8 @@ function travel(target, look, pitch1, to) {
   }
   pts.push(target);
   const lens = pts.slice(1).map((p, k) => p.distanceTo(pts[k])), len = lens.reduce((a, b) => a + b, 0);
-  glide = {pts, lens, len, yaw0: yaw, yaw1: yaw + wrap(look - yaw), p0: pitch, p1: pitch1, t: 0, dur: 1.4 + len / 5, walk: pts.length > 2};
-  $('help').classList.add('hide');
+  glide = {pts, lens, len, yaw0: yaw, yaw1: yaw + wrap(look - yaw), p0: pitch, p1: pitch1, t: 0, dur: Math.min(2.5, 1.1 + len / 8), walk: pts.length > 2}; // M11: never more than 2.5 s, even across the lobby
+  $('help').classList.add('hide'); if (to >= 0 && to !== hotRoom) { hotRoom = to; } wake();
 }
 // into a room, just inside its doorway, looking in (the mirror room: down the aisle between the mirrors)
 function goToRoom(k = MR) {
@@ -575,7 +650,7 @@ function goToRoom(k = MR) {
   current = hung.findIndex(h => h.room === k) - 1; travel(e.pos.clone(), e.yaw, e.pitch, k); glide.spot = true; viewing(false);
 }
 // back to the lobby, looking at room 1's doorway
-function goToHub() { stopTour(); showLabel(-1); glide = null; focused = -1; travel(hubSpot.pos.clone(), hubSpot.yaw, hubSpot.pitch, LOBBY); glide.spot = true; viewing(false); }
+function goToHub() { stopTour(); showLabel(-1); glide = null; focused = -1; travel(hubZ().clone(), hubSpot.yaw, hubSpot.pitch, LOBBY); glide.spot = true; viewing(false); }
 $('lobby').onclick = goToHub;
 // where along the way a glide is: the point, and the stretch it is on
 function along(gl, e) { let d = e * gl.len; for (let k = 0; k < gl.lens.length; k++) { if (d <= gl.lens[k] || k === gl.lens.length - 1) { gl.seg = k; gl.segE = gl.lens[k] ? Math.min(1, d / gl.lens[k]) : 1; return gl.pts[k].clone().lerp(gl.pts[k + 1], gl.segE); } d -= gl.lens[k]; } }
@@ -610,7 +685,11 @@ function collide(p, prev) {
 }
 const clock = new THREE.Clock(), prevP = new THREE.Vector3(); let region = LOBBY;
 function turn(a, b, e) { return a + (b - a) * e; }
+// the picture is drawn only while something moves (M7): wake() starts it, it rests a moment after the last movement, and never while the page is hidden
+function wake(n = 30) { awake = Math.max(awake, n); if (!rafId && !document.hidden && !lost) { clock.getDelta(); rafId = requestAnimationFrame(tick); } }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(rafId); rafId = 0; } else wake(60); });
 function tick() {
+  rafId = 0;
   const dt = Math.min(.05, clock.getDelta());
   const mv = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) + held, st = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joyX;
   if (keys.arrowleft) yaw += 1.8 * dt; if (keys.arrowright) yaw -= 1.8 * dt;
@@ -636,9 +715,17 @@ function tick() {
   camera.rotation.set(pitch, yaw, 0);
   const here = regionOf(camera.position); if (here !== region) { region = here; $('lobby').hidden = region === LOBBY; }
   mk.update(dt);
-  renderer.render(scene, camera); frames++; requestAnimationFrame(tick);
+  renderer.render(scene, camera); frames++;
+  if (glide || Math.abs(mv) > .05 || Math.abs(st) > .05 || keys.arrowleft || keys.arrowright || drag) awake = Math.max(awake, 2);
+  if (--awake > 0 && !document.hidden && !lost) rafId = requestAnimationFrame(tick);
 }
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); mk.resize(); });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); mk.resize(); wake(); });
+// sharper files for the works around you; on a phone or a small device the ones in rooms you have left go back to the small file (M7)
+setInterval(() => {
+  if (document.hidden || lost) return; const here = regionOf(camera.position);
+  hung.forEach(h => { if (h.station) return; const d = h.center.distanceTo(camera.position);
+    if (h.room === here && d < 6) upgrade(h, d); else if (lowMem && h.room !== here && h.hiState) downgrade(h); });
+}, 400);
 let frames = 0;
 
 /* ---------- language switch ---------- */
@@ -653,17 +740,18 @@ function applyLang() {
   $('lzoom').querySelector('.txt').textContent = t('zoom'); $('lzoom').setAttribute('aria-label', t('zoom')); $('lmore').textContent = t('more'); $('zhint').textContent = t('zoomHint'); $('zclose').setAttribute('aria-label', t('close'));
   $('lask').querySelector('.long').textContent = t('ask'); $('lask').querySelector('.short').textContent = t('askShort');
   document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
-  live.forEach(f => f()); fonts().then(() => live.forEach(f => f()));
+  live.forEach(f => f()); fonts().then(() => { live.forEach(f => f()); wake(); }); wake();
   if (shown >= 0) showLabel(shown, true);
   store.set('sl-lang', lang);
   const u = new URL(location.href); u.searchParams.set('lang', lang); history.replaceState(null, '', u);
 }
 document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; applyLang(); }));
 applyLang();
-tick();
+wake(60);
 // a small hook for automated checks: frames drawn, the mirror room's stations, walking to one, standing somewhere
 window.__museum = {frames: () => frames, loaded: () => loaded, total: () => hung.length, stations: () => hung.map((h, i) => h.station ? i : -1).filter(i => i >= 0),
-  goTo, goToRoom, goToHub, place(x, z, y = 0, p = 0) { glide = null; camera.position.set(x, 1.65, z); yaw = y; pitch = p; }, room: () => regionOf(camera.position), pos: () => camera.position.toArray(), yaw: () => yaw, gliding: () => !!glide,
+  goTo, goToRoom, goToHub, place(x, z, y = 0, p = 0) { glide = null; camera.position.set(x, 1.65, z); yaw = y; pitch = p; wake(); },
+  label(i, d = .7) { const h = hung[i]; glide = null; const p = h.center.clone().addScaledVector(h.right, h.off).addScaledVector(h.normal, d); p.y = h.center.y - h.h / 2 + LABEL.h / 2; camera.position.copy(p); yaw = Math.atan2(h.normal.x, h.normal.z); pitch = 0; wake(); }, room: () => regionOf(camera.position), pos: () => camera.position.toArray(), yaw: () => yaw, gliding: () => !!glide,
   rooms: () => ROOMS.map(r => [r.kind, r.key, r.at, r.d]),
   // where a work or photo is on screen (CSS px): its picture's corners, projected
   rect(i) { const p = hung[i].pic, b = (p.geometry.boundingBox || (p.geometry.computeBoundingBox(), p.geometry.boundingBox)), v = new THREE.Vector3(), xs = [], ys = []; p.updateMatrixWorld();
