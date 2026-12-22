@@ -15,7 +15,16 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const DIST = path.join(ROOT, 'dist');
 const SITE_URL = 'https://sandraleifer.com/';
 const read = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
-const write = (p, s) => { fs.mkdirSync(path.dirname(path.join(DIST, p)), {recursive: true}); fs.writeFileSync(path.join(DIST, p), s); };
+// Every work / body-art image goes in a <picture> with its AVIF files first (same srcset and sizes), the webp <img> as the fallback.
+// Only when every file of the srcset has its .avif next to it in dist (tools: WP-B encoder); other images stay as they are.
+const avifPictures = html => html.replace(/<img\b[^>]*\bsrc="[^"]*assets\/img\/(?:works|body-art)\/[^"]+\.webp"[^>]*>/g, tag => {
+  const set = (tag.match(/\bsrcset="([^"]+)"/) || [])[1] || tag.match(/\bsrc="([^"]+)"/)[1], sizes = (tag.match(/\bsizes="([^"]+)"/) || [])[1];
+  const urls = set.split(',').map(x => x.trim().split(/\s+/)[0]);
+  const onDisk = u => fs.existsSync(path.join(DIST, u.replace(/^(\.\.\/)+/, '').replace(/\.webp$/, '.avif')));
+  if (!urls.every(onDisk)) return tag;
+  return `<picture><source type="image/avif" srcset="${set.replace(/\.webp(?=[\s,]|$)/g, '.avif')}"${sizes ? ` sizes="${sizes}"` : ''}>${tag}</picture>`;
+});
+const write = (p, s) => { fs.mkdirSync(path.dirname(path.join(DIST, p)), {recursive: true}); fs.writeFileSync(path.join(DIST, p), p.endsWith('.html') ? avifPictures(s) : s); };
 
 const ctx = vm.createContext({window: {}});
 vm.runInContext(read('dist/assets/js/images.js') + read('dist/assets/js/data.js') + read('dist/assets/js/catalog.js') + read('dist/assets/js/body-art-data.js'), ctx);
@@ -99,6 +108,9 @@ function alternates(pathFor) {
   return LANGS.map(l => `<link rel="alternate" hreflang="${l}" href="${SITE_URL}${pathFor(l)}">`).join('\n') +
     `\n<link rel="alternate" hreflang="x-default" href="${SITE_URL}${pathFor('he')}">`;
 }
+// Self-hosted fonts (assets/css/fonts.css, before site.css): preload only the files this language's text uses
+const FONT_PRELOAD = {he: ['amaticsc-latin-700', 'amaticsc-hebrew-700', 'fredoka-hebrew-300-500'], ru: ['amaticsc-latin-700', 'amaticsc-cyrillic-700', 'comfortaa-cyrillic-300-500'], en: ['amaticsc-latin-700']};
+const fontLinks = (up, lang) => FONT_PRELOAD[lang].map(f => `<link rel="preload" href="${up}assets/fonts/${f}.woff2" as="font" type="font/woff2" crossorigin>`).join('\n') + `\n<link rel="stylesheet" href="${up}assets/css/fonts.css">`;
 const ld = obj => `<script type="application/ld+json">${JSON.stringify(obj).replace(/</g, '\\u003c')}</script>`;
 
 /* ---------- home pages ---------- */
@@ -147,6 +159,7 @@ function homePage(lang) {
   html = html.replace(/href="https:\/\/wa\.me\/[^"]*"(?= target="_blank" rel="noopener" data-wa)/, `href="${esc(SITE.waHello(lang))}"`);
   // relative links from /ru/ and /en/ lead back to the site root
   if (base) html = html.replace(/\b(src|href)="(?!https?:|#|data:|mailto:|tel:|\/|\.\.\/)([^"]+)"/g, (m, a, u) => `${a}="${base}${u}"`);
+  html = html.replace('<!--fonts-->', fontLinks(base, lang));
   // the biography page of this language (about/ next to the home page)
   if (base) html = html.split('href="../about/" data-bio-link').join(`href="../${lang}/about/" data-bio-link`);
   // the NeuroGraphica landing page of this language (Hebrew and Russian only), next to this home page
@@ -224,9 +237,7 @@ ${alternates(l => workPath(w.id, l))}
 <meta property="og:image:alt" content="${esc(S.imgAlt(title, S.name))}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="${up}assets/img/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@400;700&family=Fredoka:wght@300;400;500&family=Comfortaa:wght@300;400;500&display=swap">
+${fontLinks(up, lang)}
 <link rel="stylesheet" href="${up}assets/css/site.css">
 <link rel="stylesheet" href="${up}assets/css/work.css">
 <script src="${up}assets/js/analytics.js" defer></script>
@@ -334,9 +345,7 @@ ${alternates(bioPath)}
 <meta property="og:image" content="${SITE_URL}assets/img/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="${up}assets/img/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@400;700&family=Fredoka:wght@300;400;500&family=Comfortaa:wght@300;400;500&display=swap">
+${fontLinks(up, lang)}
 <link rel="stylesheet" href="${up}assets/css/site.css">
 <link rel="stylesheet" href="${up}assets/css/bio.css">
 <script src="${up}assets/js/analytics.js" defer></script>
@@ -425,9 +434,7 @@ ${alternates(bodyPath)}
 <meta property="og:image" content="${SITE_URL}assets/img/body-art/${bodyItems.find(i => i.group === 'art').id}-1600.webp">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="${up}assets/img/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@400;700&family=Fredoka:wght@300;400;500&family=Comfortaa:wght@300;400;500&display=swap">
+${fontLinks(up, lang)}
 <link rel="stylesheet" href="${up}assets/css/site.css">
 <link rel="stylesheet" href="${up}assets/css/body-art.css">
 <script src="${up}assets/js/analytics.js" defer></script>
@@ -538,9 +545,7 @@ ${NG_LANGS.filter(l => l !== lang).map(l => `<meta property="og:locale:alternate
 <meta property="og:image:alt" content="${esc(X.ogAlt)}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="${up}assets/img/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@400;700&family=Fredoka:wght@300;400;500&family=Comfortaa:wght@300;400;500&display=swap">
+${fontLinks(up, lang)}
 <link rel="stylesheet" href="${up}assets/css/site.css">
 <link rel="stylesheet" href="${up}assets/css/neurographica.css">
 <script src="${up}assets/js/analytics.js" defer></script>
@@ -703,9 +708,7 @@ function ngExtra(key) {
 <meta property="og:image:alt" content="${esc(P.ogAlt)}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="${up}assets/img/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@400;700&family=Fredoka:wght@300;400;500&family=Comfortaa:wght@300;400;500&display=swap">
+${fontLinks(up, lang)}
 <link rel="stylesheet" href="${up}assets/css/site.css">
 <link rel="stylesheet" href="${up}assets/css/neurographica.css">
 <script src="${up}assets/js/analytics.js" defer></script>
@@ -808,3 +811,7 @@ Allow: /
 Sitemap: ${SITE_URL}sitemap.xml
 `);
 console.log(`${LANGS.length} home pages, ${works.length * LANGS.length} work pages, sitemap with ${(works.length + 3) * LANGS.length + 3 + NG_LANGS.length + Object.keys(NG_PAGES).length} addresses`);
+
+// data.min.js / catalog.min.js are what the pages load: rebuild them from data.js / catalog.js on every build so they never go stale
+// (tools/minify-data.mjs, esbuild via npx). SKIP_MINIFY=1 skips it, e.g. offline; then run `node tools/minify-data.mjs` before publishing.
+if (!process.env.SKIP_MINIFY) execFileSync(process.execPath, [new URL('./minify-data.mjs', import.meta.url).pathname], {stdio: 'inherit'});

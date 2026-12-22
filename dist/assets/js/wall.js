@@ -52,8 +52,11 @@ window.EndlessWall = function (root, ids, opts) {
     const im = new Image(), url = pick(t.id, t.w); let tries = 0;
     im.width = Math.round(t.w); im.height = Math.round(t.h); im.alt = ''; im.decoding = 'async';
     if (firstFrame) im.fetchPriority = 'high';
-    im.onerror = () => { tries++; if (tries === 1 && url !== src(t.id)) im.src = src(t.id); else if (tries <= 2) setTimeout(() => { im.src = src(t.id) + '?r=' + tries; }, 3000); };
-    im.src = url; t.el.append(im);
+    // in a <picture> with the AVIF file first; a failed load drops the AVIF source and falls back to the webp files as before
+    const pic = document.createElement('picture'), av = document.createElement('source');
+    av.type = 'image/avif'; av.srcset = url.replace(/\.webp$/, '.avif'); pic.append(av, im);
+    im.onerror = () => { tries++; av.remove(); if (tries === 1 && url !== src(t.id)) im.src = src(t.id); else if (tries <= 2) setTimeout(() => { im.src = src(t.id) + '?r=' + tries; }, 3000); };
+    im.src = url; t.el.append(pic);
   }
   const calm = () => (opts.calmZones || []).some(z => { const r = z.getBoundingClientRect(); return mx !== null && mx > r.left - 140 && mx < r.right + 140 && my > r.top - 140 && my < r.bottom + 140; });
   function render() {

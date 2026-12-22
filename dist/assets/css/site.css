@@ -517,3 +517,6 @@ body:has(.lang-suggest){padding-bottom:calc(var(--ls-h,88px))}
   .wp-head,.bio-head,.ngl-head,.ba-head{row-gap:6px}
 }
 @media (min-width:640px){body:has(.lang-suggest) .wall-museum,body:has(.lang-suggest) .scroll-hint{bottom:calc(var(--ls-h,88px) - 8px)}}
+
+/* AVIF <picture> wrappers (build-pages, site.js, wall.js) take no box: the <img> lays out exactly as before */
+picture{display:contents}

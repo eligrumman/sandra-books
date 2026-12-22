@@ -8,7 +8,12 @@
   function show(i) {
     cur = (i + list.length) % list.length;
     var p = list[cur];
-    img.src = p.src;
+    // the AVIF file when the browser takes it (a <picture> off the page picks it), else the webp
+    var pic = document.createElement('picture'), av = document.createElement('source'), pre = new Image();
+    av.type = 'image/avif'; av.srcset = p.src.replace(/\.webp$/, '.avif'); pic.appendChild(av); pic.appendChild(pre);
+    pre.onload = function () { if (list[cur] === p) img.src = pre.currentSrc || p.src; };
+    pre.onerror = function () { if (list[cur] === p) img.src = p.src; };
+    pre.src = p.src;
     img.alt = p.alt;
     img.width = p.w; img.height = p.h;
     cap.textContent = p.cap || '';
