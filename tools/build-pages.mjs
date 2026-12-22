@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import {NG} from '../src/site/neurographica.mjs';
+import {NG_PAGES, NG_UPDATED, NG_UPDATED_HE} from '../src/site/ng-pages.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const DIST = path.join(ROOT, 'dist');
@@ -144,7 +145,7 @@ function homePage(lang) {
   // the biography page of this language (about/ next to the home page)
   if (base) html = html.split('href="../about/" data-bio-link').join(`href="../${lang}/about/" data-bio-link`);
   // the NeuroGraphica landing page of this language (Hebrew and Russian only), next to this home page
-  html = html.replace('<!--ng-landing-->', NG[lang] ? `<p class="studio-ng-more"><a class="link-arrow" href="neurographica/" data-ng-landing>${esc(NG[lang].homeLink)}</a></p>` : '');
+  html = html.replace('<!--ng-landing-->', NG[lang] ? `<p class="studio-ng-more"><a class="link-arrow" href="neurographica/" data-ng-landing>${esc(NG[lang].homeLink)}</a>${lang === 'he' ? ' <a class="link-arrow" href="neurographica/workshop/">פרטי סדנת נוירוגרפיקה: מה כוללת ואיך מתאמים</a>' : ''}</p>` : '');
   // links to the works of this language: works/<id>/ next to this page
   return html.replace(/<!--works-->[\s\S]*?(?=<\/div>)/, '<!--works-->' + cards);
 }
@@ -599,6 +600,7 @@ ${X.facts.map(f => `      <li>${esc(f)}</li>`).join('\n')}
   <h2 id="h-classes">${esc(X.classH)}</h2>
   <p>${esc(X.class)}</p>
 ${X.classTry ? `  <p>${esc(X.classTry[0])} <a href="${sim}">${esc(X.classTry[1])}</a>.</p>
+` : ''}${lang === 'he' ? `  <p class="ngl-more"><a class="link-arrow" href="workshop/">סדנת נוירוגרפיקה עם סנדרה: מה כוללת ואיך מתאמים</a> <a class="link-arrow" href="${up}neurographics/for-beginners/">נוירוגרפיקה למתחילים</a> <a class="link-arrow" href="${up}neurographics/algorithm/">האלגוריתם להסרת מגבלות, צעד אחר צעד</a> <a class="link-arrow" href="${up}neurographics/materials/">חומרים לנוירוגרפיקה</a></p>
 ` : ''}  <div class="ngl-photos">${photo('ws-1')}${photo('ws-8')}</div>
   <p class="ngl-cta"><a class="btn btn-solid" href="${esc(wa)}" target="_blank" rel="noopener" data-wa>${esc(X.ctaBook)}</a></p>
   <p class="ngl-phone">${esc(X.phone)} <a href="tel:+972535380014"><bdi dir="ltr">+972 53-538-0014</bdi></a></p>
@@ -623,6 +625,125 @@ ${X.faq.map(([q, a]) => `  <div class="ngl-qa"><h3>${esc(q)}</h3><p>${esc(a).rep
 }
 for (const lang of NG_LANGS) write(ngPath(lang) + 'index.html', ngLanding(lang));
 
+/* ---------- NeuroGraphica workshop page and method guides (Hebrew only, no ru/en twins; src/site/ng-pages.mjs) ---------- */
+function ngExtra(key) {
+  const P = NG_PAGES[key], X = NG.he, S = SEO.he, T = SITE.text.he, lang = 'he';
+  const url = SITE_URL + P.dir, up = '../../', guide = `${up}neurographics/?lang=he`;
+  const wa = SITE.waLink(P.wa + '\n' + url);
+  const ogImage = `${SITE_URL}assets/img/og-neurographica-he.jpg`;
+  const parent = P.kind === 'workshop' ? {name: NG.he.crumb, item: SITE_URL + 'neurographica/'} : {name: 'מדריך נוירוגרפיקה', item: SITE_URL + 'neurographics/'};
+  const graph = [
+    {'@type': 'WebPage', '@id': url + '#page', url, name: P.title, description: P.desc, inLanguage: 'he', isPartOf: {'@id': SITE_URL + '#site'},
+      author: {'@id': SITE_URL + '#sandra'}, primaryImageOfPage: {'@type': 'ImageObject', url: ogImage, width: 1200, height: 630}, breadcrumb: {'@id': url + '#crumbs'}, dateModified: NG_UPDATED},
+    person(lang),
+    {'@type': 'WebSite', '@id': SITE_URL + '#site', url: SITE_URL, name: S.name, inLanguage: LANGS, publisher: {'@id': SITE_URL + '#sandra'}}
+  ];
+  if (P.kind === 'guide') graph.push({'@type': 'Article', '@id': url + '#article', headline: P.h1 + (P.h1Sub ? ': ' + P.h1Sub : ''), description: P.desc, inLanguage: 'he',
+    datePublished: NG_UPDATED, dateModified: NG_UPDATED, mainEntityOfPage: {'@id': url + '#page'}, image: [ogImage],
+    author: {'@id': SITE_URL + '#sandra'}, publisher: {'@id': SITE_URL + '#sandra'}});
+  graph.push({'@type': 'BreadcrumbList', '@id': url + '#crumbs', itemListElement: [
+    {'@type': 'ListItem', position: 1, name: S.name, item: homeUrl(lang)},
+    {'@type': 'ListItem', position: 2, name: parent.name, item: parent.item},
+    {'@type': 'ListItem', position: 3, name: P.crumb, item: url}]});
+  const abs = h => up + h.replace(/^\//, '');
+  const section = (sec, i) => `<section class="ngl-sec" aria-labelledby="h-${key}-${i}">
+  <h2 id="h-${key}-${i}">${esc(sec.h)}</h2>
+  ${sec.p.map(t => `<p>${esc(t)}</p>`).join('\n  ')}${sec.list ? `\n  <ul class="ngl-facts">\n${sec.list.map(t => `    <li>${esc(t)}</li>`).join('\n')}\n  </ul>` : ''}${sec.links ? `\n  <p>${sec.links.map(([h, t]) => `<a class="link-arrow" href="${abs(h)}">${esc(t)}</a>`).join(' ')}</p>` : ''}
+</section>`;
+  const telFix = t => esc(t).replace(/(053-538-0014)/g, '<bdi dir="ltr" class="ngl-tel">$1</bdi>');
+  const related = [['neurographica/', 'נוירוגרפיקה עם סנדרה: מה זה, מדריך ועבודות'], ['neurographica/workshop/', 'סדנת נוירוגרפיקה עם סנדרה: מה כוללת ואיך מתאמים'],
+    ['neurographics/', 'נוירוגרפיקה: מה זה ואיך מציירים, מדריך אונליין חינמי'], ['neurographics/for-beginners/', 'נוירוגרפיקה למתחילים'],
+    ['neurographics/algorithm/', 'האלגוריתם להסרת מגבלות בנוירוגרפיקה, צעד אחר צעד'], ['neurographics/materials/', 'חומרים לנוירוגרפיקה']].filter(([h]) => h !== P.dir);
+  const ctaHref = P.ctaHref === 'GUIDE' ? guide : wa;
+  const ctaAttrs = P.ctaHref === 'GUIDE' ? ' data-ng-link' : ' target="_blank" rel="noopener" data-wa';
+  return `<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e0c13">
+<title>${esc(P.title)}</title>
+<meta name="description" content="${esc(P.desc)}">
+<link rel="canonical" href="${url}">
+<meta property="og:type" content="${P.kind === 'guide' ? 'article' : 'website'}">
+<meta property="og:site_name" content="${esc(S.name)}">
+<meta property="og:locale" content="${S.locale}">
+<meta property="og:title" content="${esc(P.title)}">
+<meta property="og:description" content="${esc(P.desc)}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${ogImage}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(P.ogAlt)}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="${up}assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@400;700&family=Fredoka:wght@300;400;500&family=Comfortaa:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="${up}assets/css/site.css">
+<link rel="stylesheet" href="${up}assets/css/neurographica.css">
+<script src="${up}assets/js/analytics.js" defer></script>
+${ld({'@context': 'https://schema.org', '@graph': graph})}
+</head>
+<body class="ngl-page">
+<header class="ngl-head">
+  <a class="wordmark" href="${up}" aria-label="Sandra Leifer"><span class="wordmark-name">Sandra Leifer</span><span class="wordmark-mark" aria-hidden="true">✳</span></a>
+  <nav class="ngl-nav" aria-label="${esc(T.navLabel || X.crumb)}">
+    <a href="${guide}" data-ng-link>${esc(X.nav.guide)}</a>
+    <a href="${up}neurographica/">${esc(X.crumb)}</a>
+    <a href="${up}neurographica/workshop/">סדנת נוירוגרפיקה</a>
+    <a href="${up}${bioPath(lang)}" data-bio-link>${esc(X.nav.about)}</a>
+  </nav>
+</header>
+<main class="ngl" id="main">
+<nav class="ngl-crumbs" aria-label="פירורי לחם"><a href="${up}">${esc(S.name)}</a> / <a href="${parent.item.replace(SITE_URL, up)}">${esc(parent.name)}</a> / <span aria-current="page">${esc(P.crumb)}</span></nav>
+<section class="ngl-hero ngl-hero-plain">
+  <div class="ngl-hero-text">
+    <h1>${esc(P.h1)}<span class="ngl-h1-sub"> ${esc(P.h1Sub)}</span></h1>
+    <p class="ngl-lead">${esc(P.lead)}</p>
+    <p class="ngl-updated">עודכן: <time datetime="${NG_UPDATED}">${NG_UPDATED_HE}</time> · מאת סנדרה לייפר, מדריכה וסופרוויזרית בנוירוגרפיקה</p>
+    <p class="ngl-cta"><a class="btn btn-solid" href="${esc(ctaHref)}"${ctaAttrs}>${esc(P.cta)}</a></p>
+  </div>
+</section>
+${P.sections.map(section).join('\n')}
+${P.steps ? `<section class="ngl-sec" id="steps" aria-labelledby="h-${key}-steps">
+  <h2 id="h-${key}-steps">${esc(P.stepsH)}</h2>
+  <ol class="ngl-steps">
+${P.steps.map(([n, t], i) => `    <li id="step-${i + 1}"><h3>${esc(n)}</h3><p>${esc(t)}</p></li>`).join('\n')}
+  </ol>
+</section>` : ''}
+${(P.sectionsAfter || []).map((s, i) => section(s, 'a' + i)).join('\n')}
+${P.facts ? `<section class="ngl-sec" aria-labelledby="h-${key}-who">
+  <h2 id="h-${key}-who">${esc(X.aboutH)}</h2>
+  <ul class="ngl-facts">
+${X.facts.map(f => `    <li>${esc(f)}</li>`).join('\n')}
+  </ul>
+  <p><a class="link-arrow" href="${up}${bioPath(lang)}" data-bio-link>${esc(X.bio)}</a></p>
+</section>` : ''}
+${P.faq.length ? `<section class="ngl-sec" id="faq" aria-labelledby="h-${key}-faq">
+  <h2 id="h-${key}-faq">שאלות נפוצות</h2>
+${P.faq.map(([q, a]) => `  <div class="ngl-qa"><h3>${esc(q)}</h3><p>${telFix(a)}</p></div>`).join('\n')}
+</section>` : ''}
+<section class="ngl-sec ngl-related" aria-labelledby="h-${key}-rel">
+  <h2 id="h-${key}-rel">${esc(P.relatedH)}</h2>
+  <ul class="ngl-facts">
+${related.map(([h, t]) => `    <li><a href="${up}${h}">${esc(t)}</a></li>`).join('\n')}
+  </ul>
+</section>
+<section class="ngl-end" aria-labelledby="h-${key}-end">
+  <h2 id="h-${key}-end">${esc(P.ctaTitle)}</h2>
+  <p>${esc(P.ctaText)}</p>
+  <p class="ngl-cta"><a class="btn btn-solid" href="${esc(wa)}" target="_blank" rel="noopener" data-wa>${esc(X.ctaBook)}</a><a class="btn btn-ghost" href="${guide}" data-ng-link>${esc(X.ctaTry)}</a></p>
+  <p class="ngl-phone">${esc(X.phone)} <a href="tel:+972535380014"><bdi dir="ltr">+972 53-538-0014</bdi></a></p>
+</section>
+</main>
+<footer class="footer"><span>© ${new Date().getFullYear()} Sandra Leifer</span><span>${esc(T.rights)}</span><span class="foot-titles">${esc(T.footTitles)}</span><a href="${up}${bioPath(lang)}" data-bio-link>${esc(T.navAbout)}</a><a href="${up}">${esc(S.name)}</a></footer>
+<script>document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('[data-wa]'); if (a) document.dispatchEvent(new CustomEvent('sl:wa', {detail: {type: 'neuro', slug: 'ng-${key}'}})); });</script>
+</body>
+</html>
+`;
+}
+for (const key of Object.keys(NG_PAGES)) write(NG_PAGES[key].dir + 'index.html', ngExtra(key));
+
 /* ---------- sitemap and robots ---------- */
 const today = new Date().toISOString().slice(0, 10);
 const entry = (pathFor, priority) => LANGS.map(l => `  <url>\n    <loc>${SITE_URL}${pathFor(l)}</loc>\n` +
@@ -638,6 +759,7 @@ ${entry(bodyPath, '0.7')}
 ${single('museum/', '0.7')}
 ${single('neurographics/', '0.7')}
 ${NG_LANGS.map(l => `  <url>\n    <loc>${SITE_URL}${ngPath(l)}</loc>\n` + NG_LANGS.map(k => `    <xhtml:link rel="alternate" hreflang="${k}" href="${SITE_URL}${ngPath(k)}"/>`).join('\n') + `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${SITE_URL}${ngPath('he')}"/>\n    <lastmod>${today}</lastmod>\n    <priority>0.9</priority>\n  </url>`).join('\n')}
+${Object.values(NG_PAGES).map(P => single(P.dir, P.kind === 'workshop' ? '0.8' : '0.6').replace(/<lastmod>[^<]*<\/lastmod>/, `<lastmod>${NG_UPDATED}</lastmod>`)).join('\n')}
 ${single('book/', '0.6')}
 </urlset>
 `);
@@ -646,4 +768,4 @@ Allow: /
 
 Sitemap: ${SITE_URL}sitemap.xml
 `);
-console.log(`${LANGS.length} home pages, ${works.length * LANGS.length} work pages, sitemap with ${(works.length + 3) * LANGS.length + 3 + NG_LANGS.length} addresses`);
+console.log(`${LANGS.length} home pages, ${works.length * LANGS.length} work pages, sitemap with ${(works.length + 3) * LANGS.length + 3 + NG_LANGS.length + Object.keys(NG_PAGES).length} addresses`);

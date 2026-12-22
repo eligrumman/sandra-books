@@ -60,6 +60,9 @@
 .ngl-phone a{color:var(--gold-soft);border-bottom:1px solid currentColor}
 .ngl-qa{padding:16px 0;border-top:1px solid var(--line)}
 .ngl-qa p{margin:0;color:#ddd5cb}
+.ngl-updated{margin:0 0 18px;font-size:14px;color:var(--muted)}
+.ngl-hero-plain{display:block;max-width:780px;margin:0 auto}
+.ngl-related a{color:var(--gold-soft);border-bottom:1px solid currentColor}
 .ngl-end{max-width:780px;margin:clamp(40px,6vw,80px) auto clamp(48px,7vw,96px);padding:clamp(24px,4vw,40px);border:1px solid var(--line);border-radius:18px;background:var(--ink-2);text-align:center}
 .ngl-end .ngl-cta{justify-content:center}
 .ngl-end p{margin:0;line-height:1.8}
