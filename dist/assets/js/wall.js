@@ -46,12 +46,27 @@ window.EndlessWall = function (root, ids, opts) {
   // Loads a tile's image the first time it is on screen. loading=lazy cannot do this here: tiles off screen are hidden in place
   // (never moved off), so the browser saw them all in view and fetched every image at once (67 files, 8.9 MB, plus the gallery).
   // The first screenful gets high priority. A failed thumbnail falls back to the 800 file, then one more try after 3 s.
-  let firstFrame = true;
-  function show(t) {
+  // The largest tile on the first screen is the page's LCP image. It is not preloaded in the HTML: a preload shared the bandwidth
+  // with the CSS and fonts and cost the first paint 100-250 ms on slow 4G (measured 2026-12-22). Instead it
+  // loads alone, at high priority, and the rest of the first screen starts only after it has painted (or after 1.5 s), so the other ~18 tiles
+  // do not share the phone's bandwidth with it. Until then they show their placeholder colour.
+  // The release waits for the browser's own LCP entry of that tile (it is painted then), not only for its load event: a cached or
+  // preloaded image loads before the first paint, and the rest would then start before the LCP after all. (The home gallery
+  // below is in the static HTML with loading=lazy, so its images are not held.)
+  let firstFrame = true, hold = true, high = true, lcpImg = null;
+  const free = () => { hold = false; };
+  const release = () => {
+    if (!hold) return;
+    if (!('PerformanceObserver' in window) || !(PerformanceObserver.supportedEntryTypes || []).includes('largest-contentful-paint')) { requestAnimationFrame(() => setTimeout(free, 0)); return; }
+    const po = new PerformanceObserver(l => { if (l.getEntries().some(e => e.element === lcpImg)) { po.disconnect(); setTimeout(free, 0); } });
+    po.observe({type: 'largest-contentful-paint', buffered: true});
+  };
+  function show(t, onDone) {
     t.on = true;
     const im = new Image(), url = pick(t.id, t.w); let tries = 0;
     im.width = Math.round(t.w); im.height = Math.round(t.h); im.alt = ''; im.decoding = 'async';
-    if (firstFrame) im.fetchPriority = 'high';
+    if (high) im.fetchPriority = 'high';
+    if (onDone) { lcpImg = im; im.addEventListener('load', onDone, {once: true}); im.addEventListener('error', () => setTimeout(free, 0), {once: true}); }
     // in a <picture> with the AVIF file first; a failed load drops the AVIF source and falls back to the webp files as before
     const pic = document.createElement('picture'), av = document.createElement('source');
     av.type = 'image/avif'; av.srcset = url.replace(/\.webp$/, '.avif'); pic.append(av, im);
@@ -60,13 +75,17 @@ window.EndlessWall = function (root, ids, opts) {
   }
   const calm = () => (opts.calmZones || []).some(z => { const r = z.getBoundingClientRect(); return mx !== null && mx > r.left - 140 && mx < r.right + 140 && my > r.top - 140 && my < r.bottom + 140; });
   function render() {
-    const W = root.clientWidth, H = root.clientHeight;
+    const W = root.clientWidth, H = root.clientHeight, held = hold;
+    let best = null, bestArea = 0;
     for (const t of tiles) {
       const x = mod(t.x + ox + t.w, t.W) - t.w, y = mod(t.y + oy + t.h, t.H) - t.h;
       if (x > W + 40 || y > H + 40) { t.el.style.visibility = 'hidden'; continue; }
       t.el.style.visibility = ''; t.el.style.transform = `translate3d(${x}px,${y}px,0)`;
-      if (!t.on) show(t);
+      if (firstFrame) { const a = Math.max(0, Math.min(x + t.w, W) - Math.max(x, 0)) * Math.max(0, Math.min(y + t.h, H) - Math.max(y, 0)); if (a > bestArea) { bestArea = a; best = t; } }
+      else if (!held) { if (!t.on) show(t); }
     }
+    if (firstFrame) { if (best) show(best, release); else free(); setTimeout(free, 1500); }
+    else if (!held) high = false; // the frame that started the rest of the first screen is the last one with high priority
     firstFrame = false;
   }
   function loop() {
