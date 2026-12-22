@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import {execFileSync} from 'node:child_process';
 import {NG} from '../src/site/neurographica.mjs';
 import {NG_PAGES, NG_UPDATED, NG_UPDATED_HE} from '../src/site/ng-pages.mjs';
 
@@ -36,11 +37,11 @@ const SEO = {
     works: 'עבודות', allWorks: 'כל העבודות', by: 'מאת', about: 'על היצירה', ask: 'לפרטים ולרכישה', museum: 'לראות בתערוכה', prev: 'היצירה הקודמת', next: 'היצירה הבאה',
     cm: 'ס״מ', home: 'סנדרה לייפר', series: 'סדרה', artwork: 'יצירה', imgAlt: (t, n) => `${t} — ${n}`, original: 'עבודה מקורית', onRequest: 'מחיר לפי פנייה'},
   ru: {name: 'Сандра Лейфер', job: 'Художница и педагог', locale: 'ru_RU', title: SITE.text.ru.title,
-    desc: 'Сандра Лейфер — профессиональная художница с более чем 20-летним опытом преподавания изобразительного искусства, член Союза художников ЮНЕСКО. Оригинальные картины, НейроГрафика и мастер-классы.',
+    desc: 'Сандра Лейфер — художница, более 20 лет преподаёт изобразительное искусство, член Союза художников ЮНЕСКО. Оригинальные картины, НейроГрафика и мастер-классы.',
     works: 'Работы', allWorks: 'Все работы', by: 'Автор', about: 'О работе', ask: 'Узнать о покупке', museum: 'Посмотреть на выставке', prev: 'Предыдущая работа', next: 'Следующая работа',
     cm: 'см', home: 'Сандра Лейфер', series: 'Серия', artwork: 'Работа', imgAlt: (t, n) => `${t} — ${n}`, original: 'Оригинал', onRequest: 'Цена по запросу'},
   en: {name: 'Sandra Leifer', job: 'Artist and art teacher', locale: 'en_US', title: SITE.text.en.title,
-    desc: 'Sandra Leifer is a professional artist with more than 20 years of experience teaching visual arts and a member of the UNESCO Artists’ Union. Original paintings, NeuroGraphica and workshops.',
+    desc: 'Sandra Leifer: professional artist, 20+ years teaching visual arts, member of the UNESCO Artists’ Union. Original paintings, NeuroGraphica and workshops.',
     works: 'Works', allWorks: 'All works', by: 'By', about: 'About the work', ask: 'Details and purchase', museum: 'See it in the exhibition', prev: 'Previous work', next: 'Next work',
     cm: 'cm', home: 'Sandra Leifer', series: 'Series', artwork: 'Artwork', imgAlt: (t, n) => `${t} — ${n}`, original: 'Original work', onRequest: 'Price on request'}
 };
@@ -59,6 +60,10 @@ const works = SITE.works.filter(w => IMAGES.works[w.id]);
 const medium = (w, lang) => w.med ? L(w.med, lang) : SITE.text[lang][w.m];
 const metaLine = (w, lang) => [medium(w, lang), w.s ? `${ltr(w.s)} ${SEO[lang].cm}` : '', w.y ? ltr(String(w.y)) : ''].filter(Boolean).join(' · ');
 const priceOf = w => w.status ? null : (w.price ? Number(w.price.replace(/[^\d]/g, '')) : null);
+// srcset of a grid card from the files that exist (480 when present, then 800 and 1600), widths capped at the original
+const cardSrcset = (id, up) => { const m = IMAGES.works[id];
+  return [480, 800, 1600].filter(x => x === 800 || m.s.includes(x) || fs.existsSync(path.join(DIST, imgUrl(id, x))))
+    .map(x => `${up}${imgUrl(id, x)} ${Math.min(x, m.w)}w`).join(', '); };
 const largest = (id, max = 1600) => { const s = IMAGES.works[id].s.filter(x => x <= max); return s[s.length - 1]; };
 const imgUrl = (id, w) => `assets/img/works/${id}-${w}.webp`;
 const homeUrl = lang => SITE_URL + prefix(lang);
@@ -111,7 +116,7 @@ function homePage(lang) {
   // every work as a link, in the page's language (the script then lays them out as the gallery)
   const cards = works.map(w => {
     const m = IMAGES.works[w.id], title = L(w.t, lang);
-    return `<a class="work" href="works/${w.id}/"><span class="frame" style="--bg:${m.c}"><img src="${base}${imgUrl(w.id, 800)}" width="${m.w}" height="${m.h}" alt="${esc(S.imgAlt(title, S.name))}" loading="lazy" decoding="async"></span><span class="cap"><span><h3>${esc(title)}</h3><p>${esc(metaLine(w, lang))}</p></span></span></a>`;
+    return `<a class="work" href="works/${w.id}/"><span class="frame" style="--bg:${m.c}"><img src="${base}${imgUrl(w.id, 800)}" srcset="${cardSrcset(w.id, base)}" sizes="(max-width:520px) 46vw, (max-width:900px) 45vw, 30vw" width="${m.w}" height="${m.h}" alt="${esc(S.imgAlt(title, S.name))}" loading="lazy" decoding="async"></span><span class="cap"><span><h3>${esc(title)}</h3><p>${esc(metaLine(w, lang))}</p></span></span></a>`;
   }).join('');
   const head = [
     `<title>${esc(S.title)}</title>`,
@@ -153,6 +158,13 @@ for (const lang of LANGS) write(prefix(lang) + 'index.html', homePage(lang));
 
 /* ---------- a page per work ---------- */
 // Meta description of at most 160 characters: whole sentences when they fit, otherwise whole words and an ellipsis
+// bio: a long first sentence is cut at its last list break (", " / " and " / " и ") so it ends as a whole sentence, not with "…"
+function bioDesc(text, max = 160) {
+  text = text.replace(/\s+/g, ' ').trim();
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1), at = Math.max(cut.lastIndexOf(', '), cut.lastIndexOf(' and '), cut.lastIndexOf(' и '));
+  return at > 60 ? text.slice(0, at).replace(/[,;\s]+$/, '') + '.' : trimDesc(text, max);
+}
 function trimDesc(text, max = 160) {
   text = text.replace(/\s+/g, ' ').trim();
   if (text.length <= max) return text;
@@ -162,12 +174,22 @@ function trimDesc(text, max = 160) {
   const word = cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s,;:\-–—(«“"]+$/, '');
   return word + '…';
 }
+// The home page's main links for the inner pages, as a .subnav row (site.css: one row, scrolls sideways on phones);
+// labels from data.js as on the home page
+const siteNav = (lang, up, current) => {
+  const T = SITE.text[lang], home = up + prefix(lang);
+  const links = [[home + '#works', 'navWorks'], [home + '#studio', 'navStudio'], [`${up}museum/?lang=${lang}`, 'navMuseum'],
+    [up + bioPath(lang), 'navAbout'], [`${up}book/?lang=${lang}`, 'navStories'], [home + '#contact', 'navContact']];
+  return `<nav class="subnav" aria-label="${esc(T.navLabel)}">${links.map(([href, key]) => `<a href="${href}"${key === current ? ' aria-current="page"' : ''}>${esc(T[key])}</a>`).join('')}</nav>`;
+};
 function workPage(w, i, lang) {
   const S = SEO[lang], T = SITE.text[lang], up = '../'.repeat(lang === 'he' ? 2 : 3);
   const title = L(w.t, lang), m = IMAGES.works[w.id], big = largest(w.id), desc = w.d ? L(w.d, lang) : [];
   const series = SITE.series.find(s => s.id === w.kind)[lang][0];
   const price = priceOf(w), prev = works[(i - 1 + works.length) % works.length], next = works[(i + 1) % works.length];
-  const summary = desc.length ? desc.join(' ') : `${title}, ${S.by.toLowerCase()} ${S.name}. ${metaLine(w, lang).replace(/[\u2066\u2069]/g, '')}.`;
+  const priceLine = w.status ? L(w.status, lang) : w.price ? w.price : S.onRequest;
+  const plain = metaLine(w, lang).replace(/[\u2066\u2069]/g, '');
+  const summary = desc.length ? desc.join(' ') : `${title}, ${S.by.toLowerCase()} ${S.name}. ${plain}.${plain.startsWith(series) ? '' : ` ${S.series}: ${series}.`} ${priceLine}.`;
   const metaDesc = trimDesc(summary);
   const pageTitle = `${title} — ${S.name}`;
   const askHref = SITE.waWork(lang, w, SITE_URL + workPath(w.id, lang)); // a WhatsApp message to Sandra about this work
@@ -213,6 +235,7 @@ ${ld({'@context': 'https://schema.org', '@graph': [art, person(lang), crumbs]})}
 <body class="work-page">
 <header class="wp-head">
   <a class="wordmark" href="${up}${prefix(lang)}"><span class="wordmark-name">Sandra Leifer</span><span class="wordmark-mark" aria-hidden="true">✳</span></a>
+  ${siteNav(lang, up)}
   <nav class="lang" aria-label="שפה / Язык / Language">${LANGS.map(l => `<a href="${up}${workPath(w.id, l)}" hreflang="${l}" lang="${l}"${l === lang ? ' aria-current="page"' : ''}>${{he: 'עב', ru: 'RU', en: 'EN'}[l]}</a>`).join('')}</nav>
 </header>
 <main class="wp">
@@ -290,7 +313,7 @@ function bioPage(lang) {
     else body += `<p>${esc(l)}</p>\n`;
   }
   if (list) body += '</ul>\n';
-  const first = lines.find(l => !l.startsWith('#') && !l.startsWith('- ')), desc = first.match(/^.*?[.!?](?=\s|$)/)[0];
+  const first = lines.find(l => !l.startsWith('#') && !l.startsWith('- ')), desc = bioDesc(first.match(/^.*?[.!?](?=\s|$)/)[0]);
   const title = `${S.name} · ${BIO_LABEL[lang]}`, url = SITE_URL + bioPath(lang);
   return `<!doctype html>
 <html lang="${lang}" dir="${dir(lang)}">
@@ -322,6 +345,7 @@ ${ld({'@context': 'https://schema.org', '@graph': [person(lang), {'@type': 'Prof
 <body class="bio-page">
 <header class="bio-head">
   <a class="wordmark" href="${up}${prefix(lang)}" aria-label="Sandra Leifer"><span class="wordmark-name">Sandra Leifer</span><span class="wordmark-mark" aria-hidden="true">✳</span></a>
+  ${siteNav(lang, up, 'navAbout')}
   <div class="bio-tools">
     <nav class="lang" aria-label="שפה / Язык / Language">${LANGS.map(l => `<a href="${up}${bioPath(l)}" hreflang="${l}" lang="${l}"${l === lang ? ' aria-current="page"' : ''}>${{he: 'עב', ru: 'RU', en: 'EN'}[l]}</a>`).join('')}</nav>
   </div>
@@ -377,7 +401,7 @@ function bodyPage(lang) {
     // the first group needs no h2 of its own: the page h1 already names it (same words), so it is labelled by aria-label
     const head = g === 'art' ? '' : `<h2 id="h-${g}">${esc(heading)}</h2>\n`;
     // the catalog's body-art works come first (the page is the one home for body art): cards to their own work pages, titles as in the catalog; the photos that duplicate them were dropped from BODY_ART
-    const cards = g === 'art' ? `<div class="ba-works" data-body-works>\n${works.filter(w => w.kind === 'body').map(w => { const m = IMAGES.works[w.id], title = L(w.t, lang); return `<a class="ba-work" href="${up}${workPath(w.id, lang)}" style="--bg:${m.c}"><img src="${up}${imgUrl(w.id, 800)}" width="${m.w}" height="${m.h}" alt="${esc(S.imgAlt(title, S.name))}" loading="lazy" decoding="async"><span class="ba-work-t">${esc(title)}</span></a>`; }).join('\n')}\n</div>\n` : '';
+    const cards = g === 'art' ? `<div class="ba-works" data-body-works>\n${works.filter(w => w.kind === 'body').map(w => { const m = IMAGES.works[w.id], title = L(w.t, lang); return `<a class="ba-work" href="${up}${workPath(w.id, lang)}" style="--bg:${m.c}"><img src="${up}${imgUrl(w.id, 800)}" srcset="${cardSrcset(w.id, up)}" sizes="(max-width:700px) 50vw, (max-width:1100px) 33vw, 20vw" width="${m.w}" height="${m.h}" alt="${esc(S.imgAlt(title, S.name))}" loading="lazy" decoding="async"><span class="ba-work-t">${esc(title)}</span></a>`; }).join('\n')}\n</div>\n` : '';
     sections += `<section class="ba-group" id="${g}" ${g === 'art' ? `aria-label="${esc(heading)}"` : `aria-labelledby="h-${g}"`}>\n${head}${intro ? `<p class="ba-intro">${esc(intro)}</p>\n` : ''}${cards}${figs}\n</section>\n`;
   }
   const desc = `${B.title}, ${S.name}.`;
@@ -413,6 +437,7 @@ ${ld({'@context': 'https://schema.org', '@graph': [person(lang), {'@type': 'Imag
 <body class="ba-page">
 <header class="ba-head">
   <a class="wordmark" href="${up}${prefix(lang)}" aria-label="Sandra Leifer"><span class="wordmark-name">Sandra Leifer</span><span class="wordmark-mark" aria-hidden="true">✳</span></a>
+  ${siteNav(lang, up)}
   <nav class="lang" aria-label="שפה / Язык / Language">${LANGS.map(l => `<a href="${up}${bodyPath(l)}" hreflang="${l}" lang="${l}"${l === lang ? ' aria-current="page"' : ''}>${{he: 'עב', ru: 'RU', en: 'EN'}[l]}</a>`).join('')}</nav>
 </header>
 <main class="ba" id="main">
@@ -455,6 +480,8 @@ const NG_LINES = (() => {
   const d = pts => pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
   return {habit: d(hab), neuro: d(np)};
 })();
+// Search-result titles of at most 60 characters (audit S3); the longer X.title stays in og:title and JSON-LD
+const NG_TITLE = {ru: 'Мастер-класс по нейрографике в Израиле | Сандра Лейфер', en: 'Neurographica Workshop in Israel | Sandra Leifer'};
 function ngLanding(lang) {
   const X = NG[lang], S = SEO[lang], T = SITE.text[lang], up = '../'.repeat(lang === 'he' ? 1 : 2);
   const url = SITE_URL + ngPath(lang), sim = `${up}neurographics/?lang=${lang}`;
@@ -486,7 +513,7 @@ function ngLanding(lang) {
       {'@type': 'ListItem', position: 2, name: X.crumb, item: url}]}
   ];
   const card = w => { const m = IMAGES.works[w.id], title = L(w.t, lang), t = thumb(w.id);
-    return `<a class="ngl-work" href="${up}${workPath(w.id, lang)}" style="--bg:${m.c}"><img src="${up}${imgUrl(w.id, t)}" width="${m.w}" height="${m.h}" alt="${esc(S.imgAlt(title, S.name))}" loading="lazy" decoding="async"><span class="ngl-work-t">${esc(title)}</span></a>`; };
+    return `<a class="ngl-work" href="${up}${workPath(w.id, lang)}" style="--bg:${m.c}"><img src="${up}${imgUrl(w.id, t)}" srcset="${cardSrcset(w.id, up)}" sizes="(max-width:900px) 46vw, 280px" width="${m.w}" height="${m.h}" alt="${esc(S.imgAlt(title, S.name))}" loading="lazy" decoding="async"><span class="ngl-work-t">${esc(title)}</span></a>`; };
   const photo = id => `<figure class="ngl-photo"><img src="${up}assets/img/studio/${id}.webp" width="1400" height="933" alt="${esc(studio(id)[lang])}" loading="lazy" decoding="async"><figcaption>${esc(studio(id)[lang])}</figcaption></figure>`;
   const hsizes = hm.s.filter(x => x <= 1600);
   return `<!doctype html>
@@ -495,7 +522,7 @@ function ngLanding(lang) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e0c13">
-<title>${esc(X.title)}</title>
+<title>${esc(NG_TITLE[lang] || X.title)}</title>
 <meta name="description" content="${esc(X.desc)}">
 <link rel="canonical" href="${url}">
 ${ngAlternates()}
@@ -745,11 +772,23 @@ ${related.map(([h, t]) => `    <li><a href="${up}${h}">${esc(t)}</a></li>`).join
 for (const key of Object.keys(NG_PAGES)) write(NG_PAGES[key].dir + 'index.html', ngExtra(key));
 
 /* ---------- sitemap and robots ---------- */
+// lastmod of a page = the date of the last git commit of its HTML file; a page that differs from that commit
+// (changed by this build, not yet committed) gets today's date. Without git, every page gets today's date.
 const today = new Date().toISOString().slice(0, 10);
+const GIT_DATE = {}, GIT_DIRTY = new Set();
+try {
+  const git = (...a) => execFileSync('git', ['-C', ROOT, ...a], {encoding: 'utf8', maxBuffer: 64 << 20});
+  let d = '';
+  for (const line of git('log', '--format=@%cs', '--name-only', '--', 'dist').split('\n')) {
+    if (line.startsWith('@')) d = line.slice(1); else if (line && !(line in GIT_DATE)) GIT_DATE[line] = d;
+  }
+  for (const line of git('status', '--porcelain', '--untracked-files=all', '--', 'dist').split('\n')) if (line) GIT_DIRTY.add(line.slice(3));
+} catch (e) { /* no git: today's date */ }
+const lastmod = p => { const f = 'dist/' + p + 'index.html'; return GIT_DIRTY.has(f) || !GIT_DATE[f] ? today : GIT_DATE[f]; };
 const entry = (pathFor, priority) => LANGS.map(l => `  <url>\n    <loc>${SITE_URL}${pathFor(l)}</loc>\n` +
   LANGS.map(k => `    <xhtml:link rel="alternate" hreflang="${k}" href="${SITE_URL}${pathFor(k)}"/>`).join('\n') +
-  `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${SITE_URL}${pathFor('he')}"/>\n    <lastmod>${today}</lastmod>\n    <priority>${priority}</priority>\n  </url>`).join('\n');
-const single = (p, priority) => `  <url>\n    <loc>${SITE_URL}${p}</loc>\n    <lastmod>${today}</lastmod>\n    <priority>${priority}</priority>\n  </url>`;
+  `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${SITE_URL}${pathFor('he')}"/>\n    <lastmod>${lastmod(pathFor(l))}</lastmod>\n    <priority>${priority}</priority>\n  </url>`).join('\n');
+const single = (p, priority) => `  <url>\n    <loc>${SITE_URL}${p}</loc>\n    <lastmod>${lastmod(p)}</lastmod>\n    <priority>${priority}</priority>\n  </url>`;
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${entry(prefix, '1.0')}
@@ -758,7 +797,7 @@ ${entry(bioPath, '0.7')}
 ${entry(bodyPath, '0.7')}
 ${single('museum/', '0.7')}
 ${single('neurographics/', '0.7')}
-${NG_LANGS.map(l => `  <url>\n    <loc>${SITE_URL}${ngPath(l)}</loc>\n` + NG_LANGS.map(k => `    <xhtml:link rel="alternate" hreflang="${k}" href="${SITE_URL}${ngPath(k)}"/>`).join('\n') + `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${SITE_URL}${ngPath('he')}"/>\n    <lastmod>${today}</lastmod>\n    <priority>0.9</priority>\n  </url>`).join('\n')}
+${NG_LANGS.map(l => `  <url>\n    <loc>${SITE_URL}${ngPath(l)}</loc>\n` + NG_LANGS.map(k => `    <xhtml:link rel="alternate" hreflang="${k}" href="${SITE_URL}${ngPath(k)}"/>`).join('\n') + `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${SITE_URL}${ngPath('he')}"/>\n    <lastmod>${lastmod(ngPath(l))}</lastmod>\n    <priority>0.9</priority>\n  </url>`).join('\n')}
 ${Object.values(NG_PAGES).map(P => single(P.dir, P.kind === 'workshop' ? '0.8' : '0.6').replace(/<lastmod>[^<]*<\/lastmod>/, `<lastmod>${NG_UPDATED}</lastmod>`)).join('\n')}
 ${single('book/', '0.6')}
 </urlset>
