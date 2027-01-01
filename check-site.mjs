@@ -9,6 +9,14 @@ const exists = p => fs.existsSync(new URL(p, root));
 const ctx = vm.createContext({window: {}});
 vm.runInContext(read('assets/js/images.js') + read('assets/js/data.js') + read('assets/js/catalog.js') + read('assets/js/body-art-data.js'), ctx);
 const {SITE, IMAGES, CATALOG} = ctx.window;
+// The pages load data.min.js / catalog.min.js (tools/minify-data.mjs, run by build-pages): they must hold the same data as the sources
+{
+  const min = vm.createContext({window: {}});
+  vm.runInContext(read('assets/js/images.js') + read('assets/js/data.min.js') + read('assets/js/catalog.min.js'), min);
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  assert.ok(same(min.window.SITE, SITE) && same(min.window.CATALOG, CATALOG), 'data.min.js / catalog.min.js are stale: run node tools/build-pages.mjs (or node tools/minify-data.mjs)');
+  for (const f of [min.window.SITE.waHello, min.window.SITE.waBook]) assert.equal(typeof f, 'function', 'data.min.js keeps the WhatsApp helpers');
+}
 
 // Works: unique, in a known series, with generated images.
 const ids = SITE.works.map(w => w.id);
@@ -77,7 +85,7 @@ const homeHe = read('index.html');
 for (const w of SITE.works) assert.ok(homeHe.includes(`href="works/${w.id}/"`), `home links to ${w.id}`);
 for (const n of ['סנדרה לייפר', 'Сандра Лейфер', 'Sandra Leifer']) assert.ok(homeHe.includes(n), `name ${n} in the structured data`);
 const museum = read('museum/index.html');
-assert.ok(museum.includes('catalog.js') && /Object\.keys\(CATALOG\)/.test(museum), 'museum hangs the whole catalog');
+assert.ok(museum.includes('assets/js/catalog.min.js') && /Object\.keys\(CATALOG\)/.test(museum), 'museum hangs the whole catalog');
 // The rooms open off a lobby: one doorway each, in a different lobby wall, each reachable by ?room=<key> (and ?room=hub: the lobby)
 const rooms = [...museum.matchAll(/kind: '(\w+)', key: '(\w+)', at: '(\w+)', wall:/g)];
 assert.equal(rooms.length, 4, 'museum: four rooms');
@@ -97,14 +105,14 @@ for (const b of dragon) {
 dragon[0].forEach((p, n) => assert.equal(p.chapter, dragon[1][n].chapter, `dragon chapter on page ${n}`));
 // Contact: Sandra on WhatsApp, and no trace of the Under 1000 gallery anywhere on the site.
 assert.ok(html.includes('https://wa.me/972535380014?text='), 'contact section opens WhatsApp');
-for (const page of ['index.html', 'ru/index.html', 'en/index.html', 'museum/index.html', 'assets/js/data.js', 'assets/js/catalog.js', 'assets/js/site.js', ...workPages])
+for (const page of ['index.html', 'ru/index.html', 'en/index.html', 'museum/index.html', 'assets/js/data.js', 'assets/js/catalog.js', 'assets/js/data.min.js', 'assets/js/catalog.min.js', 'assets/js/site.js', ...workPages])
   assert.ok(!/under\s?1000|פחות מאלף/i.test(read(page)), `${page}: mentions Under 1000`);
 for (const w of SITE.works.filter(w => !w.status)) assert.ok(read(`works/${w.id}/index.html`).includes('https://wa.me/972535380014?text='), `${w.id}: WhatsApp purchase link`);
 
 // Neurographics guide: page exists, loads the shared texts, every key it uses exists in all three languages.
 assert.ok(exists('neurographics/index.html') && exists('neurographics/app.js'), 'neurographics page');
 const ng = read('neurographics/index.html');
-assert.ok(ng.includes('data.js') && ng.includes('app.js'), 'neurographics loads data.js and app.js');
+assert.ok(ng.includes('assets/js/data.min.js') && ng.includes('app.js'), 'neurographics loads data.min.js and app.js');
 for (const [, key] of ng.matchAll(/data-t="([^"]+)"/g)) for (const l of ['he', 'ru', 'en']) assert.ok(key in SITE.text[l], `neurographics: ${l} missing ${key}`);
 for (const [, key] of read('neurographics/app.js').matchAll(/\bt\('(ng\w+|wa\w+)'\s*[,)]/g)) for (const l of ['he', 'ru', 'en']) assert.ok(key in SITE.text[l], `neurographics app: ${l} missing ${key}`);
 for (const k of ['ngS1Title', 'ngS11Title', 'ngCtaBtn', 'waNeuro', 'navNeuro', 'ngTeaser']) for (const l of ['he', 'ru', 'en']) assert.ok(SITE.text[l][k], `neurographics text ${k} ${l}`);
