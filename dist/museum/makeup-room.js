@@ -26,6 +26,8 @@ const ARM = CHAIR.seat + .245, LONG = .95, MAT = .035, FR = .025, LEAN = .17; //
 
 export function makeupRoom(ctx) {
   const {scene, renderer, camera, room, H, WALL, DOOR, low, textTex, canvasTex, fit, fontOf, onLoad, photo} = ctx;
+  const aniso = ctx.maxAniso || renderer.capabilities.getMaxAnisotropy(), wake = ctx.wake || (() => {});
+  let odd = false; // low devices: each mirror redraws its reflection every other frame (M8)
   const group = new THREE.Group(); (ctx.parent || scene).add(group); group.updateMatrixWorld(true);
   const wq = group.getWorldQuaternion(new THREE.Quaternion()), W = v => v.applyQuaternion(wq), tmp = new THREE.Vector3(); // W: a room direction in world space
   const zf = room.front, zb = room.back, zc = (zf + zb) / 2, z0 = zf - 2.2; // z0: the first station
@@ -163,7 +165,7 @@ export function makeupRoom(ctx) {
     m.camera.layers.set(1); // the reflection draws only this room and the room before it
     const own = m.onBeforeRender;
     m.onBeforeRender = function (r, sc, cam) {
-      if (reflecting || group.worldToLocal(tmp.copy(cam.position)).z > zf + 8) return;
+      if (reflecting || (low && odd) || group.worldToLocal(tmp.copy(cam.position)).z > zf + 8) return;
       reflecting = true; for (const o of mirrors) if (o !== m) o.material.uniforms.seen.value = 1;
       own.call(this, r, sc, cam);
       for (const o of mirrors) o.material.uniforms.seen.value = 0; reflecting = false;
@@ -231,10 +233,12 @@ export function makeupRoom(ctx) {
     const frame = box(fw, fh, .032, [frameMat, frameMat, frameMat, frameMat, frameMat, backMat], 0, fh / 2, 0, g);
     plane(pw + 2 * MAT, ph + 2 * MAT, matBoard, 0, fh / 2, .0165, 0, g);
     const mat = new THREE.MeshBasicMaterial({color: '#cfc9c0'}), pic = plane(pw, ph, mat, 0, fh / 2, .018, 0, g);
-    const set = tx => { tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = low ? 4 : 8; const old = mat.map; mat.map = tx; mat.color.set('#ffffff'); mat.needsUpdate = true; old?.dispose(); };
-    loader.load(p.src, tx => { set(tx); onLoad(); }, undefined, onLoad);
+    const set = tx => { tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = aniso; const old = mat.map; mat.map = tx; mat.color.set('#ffffff'); mat.needsUpdate = true; old?.dispose(); wake(); };
+    // the museum's loading queue when it gives one (ctx.load), else straight from the server; a photo that fails shows a dark placeholder (M5)
+    const load = ctx.load || ((u, ok, err) => loader.load(u, ok, undefined, e => { console.warn('museum: photo failed', u, e); err(e); }));
+    load(p.src, tx => { set(tx); onLoad(); }, () => { mat.color.set('#3a332d'); onLoad(); wake(); });
     // the sharper file once you stand in front of it
-    let sharp = false; const sharpen = () => { if (sharp || p.hi === p.src) return; sharp = true; loader.load(p.hi, set); };
+    let sharp = false; const sharpen = () => { if (sharp || p.hi === p.src) return; sharp = true; loader.load(p.hi, set, undefined, e => console.warn('museum: photo failed', p.hi, e)); };
     return {pic, frame, pw, ph, fw, fh, sharpen};
   }
   // the item the museum walks to, shows a card for and opens in its zoom (zoomSrc: the largest file)
@@ -257,7 +261,7 @@ export function makeupRoom(ctx) {
     }
     items.push(itemOf(p, st.seat, f, center, normal, W(new THREE.Vector3(0, 0, st.s)), fr => {
       // square on to the photo, as close as the screen needs: the photo fills the part of the screen the card leaves free
-      const m = fr.wide ? .5 : .03, dist = Math.max(1.05, (f.fh + m) / (fr.fhN * fr.tanV), (f.fw + m) / (fr.fwN * fr.tanH));
+      const m = fr.wide ? .12 : .03, dist = Math.max(.9, (f.fh + m) / (fr.fhN * fr.tanV), (f.fw + m) / (fr.fwN * fr.tanH));
       return aimFrom(center.clone().addScaledVector(tilt, dist), center, fr);
     }));
   });
@@ -277,7 +281,7 @@ export function makeupRoom(ctx) {
     g.updateMatrixWorld(true);
     const center = f.pic.getWorldPosition(new THREE.Vector3()), normal = W(new THREE.Vector3(0, 0, 1));
     items.splice(N + k, 0, itemOf(p, pr, f, center, normal, W(new THREE.Vector3(-1, 0, 0)), fr => {
-      const m = fr.wide ? .5 : .1, dist = Math.max(1.3, (f.fh + m) / (fr.fhN * fr.tanV), (f.fw + m) / (fr.fwN * fr.tanH));
+      const m = fr.wide ? .15 : .1, dist = Math.max(1.1, (f.fh + m) / (fr.fhN * fr.tanV), (f.fw + m) / (fr.fwN * fr.tanH));
       return aimFrom(center.clone().addScaledVector(normal, dist), center, fr);
     }));
   });
@@ -302,7 +306,7 @@ export function makeupRoom(ctx) {
     walk: [[-(HW - CHAIR.x - .75), sz(N - 1) - 1, HW - CHAIR.x - .75, z0 + 1], [-(HW - .45), zb + .6, HW - .45, sz(N - 1) - 1], [-(HW - .45), z0 + 1, HW - .45, zf - .5]],
     // at the doorway, looking down the aisle
     entrance: (() => { const d = W(new THREE.Vector3(0, 0, -1)); return {pos: group.localToWorld(new THREE.Vector3(0, 1.65, zf - 1.2)), yaw: Math.atan2(-d.x, -d.z), pitch: -.04}; })(),
-    update() {},
+    update() { odd = !odd; },
     resize() { const [w, h] = rtSize(); for (const m of mirrors) m.getRenderTarget().setSize(w, h); }
   };
 }

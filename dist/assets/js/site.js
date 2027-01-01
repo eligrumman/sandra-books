@@ -24,21 +24,32 @@ const work = id => S.works.find(w => w.id === id);
 /* ---------- images ---------- */
 function srcset(id, max) {
   const m = IMG.works[id]; if (!m) return {src: `${BASE}assets/img/works/${id}-800.webp`};
-  const widths = m.s.filter(w => !max || w <= max);
+  const widths = [480, ...m.s].filter(w => !max || w <= max); // every works/ image also has a 480 file (images.js lists only 800 and up): phone grid cells take it
   return {
-    src: `${BASE}assets/img/works/${id}-${widths.includes(1600) ? 1600 : widths[0]}.webp`,
+    src: `${BASE}assets/img/works/${id}-${widths.includes(800) ? 800 : widths[0]}.webp`, // 800 fallback: srcset/sizes pick bigger files only where needed
     srcset: widths.map(w => `${BASE}assets/img/works/${id}-${w}.webp ${Math.min(w, m.w)}w`).join(', ')
   };
 }
+// <picture>: the AVIF file first (every works/ and body-art/ webp has an .avif sibling), the webp for browsers without AVIF
+const toAvif = s => s.replace(/\.webp(?=[\s,?]|$)/g, '.avif');
+function inPicture(i, srcset, sizes) {
+  const p = document.createElement('picture'), s = document.createElement('source');
+  s.type = 'image/avif'; if (sizes) s.sizes = sizes; s.srcset = toAvif(srcset); // sizes first: a srcset without sizes is picked at 100vw (an extra 800 file)
+  p.append(s, i); return p;
+}
+// img() puts the image in its <picture> before it gets a src (append im.parentNode)
 function img(id, {sizes = '100vw', max, lazy = true, alt = ''} = {}) {
   const i = document.createElement('img'), s = srcset(id, max), m = IMG.works[id];
   if (lazy) i.loading = 'lazy'; // before src: Safari fetches at once an image whose src is set while it is not lazy yet (all 53 gallery images at 1600 px, 18 MB)
-  if (s.srcset) { i.srcset = s.srcset; i.sizes = sizes; }
+  inPicture(i, s.srcset || s.src, s.srcset ? sizes : '');
+  if (s.srcset) { i.sizes = sizes; i.srcset = s.srcset; }
   i.src = s.src; i.alt = alt; i.decoding = 'async';
   if (m) { i.width = m.w; i.height = m.h; }
   return i;
 }
 const largest = id => { const m = IMG.works[id]; return `${BASE}assets/img/works/${id}-${m ? m.s[m.s.length - 1] : 800}.webp`; };
+// loads the AVIF or the webp of a file, whichever the browser takes (currentSrc tells which)
+const fetchBest = url => { const i = new Image(); inPicture(i, url); i.src = url; return i; };
 const ltr = s => s ? '\u2066' + s + '\u2069' : ''; // keep '90 × 120' and '2025–2026' in reading order inside Hebrew
 const meta = w => [w.med ? L(w.med) : t(w.m), w.s ? `${ltr(w.s)} ${t('cm')}` : '', ltr(String(w.y || ''))].filter(Boolean).join(' · ');
 
@@ -164,7 +175,7 @@ function renderGallery() {
     const im = img(w.id, {sizes: '(max-width:520px) 46vw, (max-width:900px) 45vw, 30vw', max: 1600, alt: L(w.t)});
     im.addEventListener('load', () => im.classList.add('loaded'), {once: true});
     if (im.complete) im.classList.add('loaded');
-    frame.append(im);
+    frame.append(im.parentNode);
     const cap = el('span', 'cap'), txt = el('span');
     txt.append(el('h3', '', L(w.t))); txt.lastChild.textContent = L(w.t);
     const p = el('p'); p.textContent = meta(w); txt.append(p);
@@ -183,8 +194,8 @@ function show(i) {
   current = (i + visible.length) % visible.length;
   const w = visible[current];
   lbImg.classList.add('fading');
-  const next = new Image(); next.src = largest(w.id);
-  const swap = () => { lbImg.src = next.src; lbImg.alt = L(w.t); lbImg.classList.remove('fading'); };
+  const next = fetchBest(largest(w.id));
+  const swap = () => { lbImg.src = next.currentSrc || next.src; lbImg.alt = L(w.t); lbImg.classList.remove('fading'); };
   next.decode ? next.decode().then(swap, swap) : (next.onload = swap);
   setZoom(false);
   $('lbTitle').textContent = L(w.t);
@@ -199,7 +210,7 @@ function show(i) {
   const desc = $('lbDesc'), about = $('lbAbout');
   desc.replaceChildren(...(w.d ? L(w.d) : []).map(x => { const p = el('p'); p.textContent = x; return p; }));
   about.hidden = !w.d; desc.hidden = !w.d || about.getAttribute('aria-expanded') !== 'true'; desc.scrollTop = 0;
-  [visible[current + 1], visible[current - 1]].forEach(n => { if (n) { const p = new Image(); p.src = largest(n.id); } });
+  [visible[current + 1], visible[current - 1]].forEach(n => { if (n) fetchBest(largest(n.id)); });
 }
 function openArt(i) {
   if (i < 0) i = 0;

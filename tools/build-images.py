@@ -2,6 +2,7 @@
 """Build web images for the site.
 
 Usage: python3 tools/build-images.py <originals-dir>
+       python3 tools/build-images.py --recompress   (re-encode existing webp + add .avif, no originals needed)
 
 <originals-dir> holds the photographer's JPEG originals (ALX_*.jpg) from the
 shared Drive folder. Other artwork images are read from src/art/. Output goes to dist/assets/img/ together with
@@ -13,7 +14,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parent.parent
-RAW = Path(sys.argv[1]) if len(sys.argv) > 1 else None
+RAW = Path(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1] != '--recompress' else None
 OUT = ROOT / 'dist/assets/img'
 
 # id -> source. "raw:" = photographer original, "art:" = src/art file.
@@ -75,15 +76,44 @@ def avg_colour(im):
     return '#%02x%02x%02x' % c
 
 
-def save(im, path, width, quality=80):
+WEBP_Q = 75   # was 80; quality pass Dec 2026 (see recompress())
+AVIF_Q = 52   # AVIF siblings, same base name as the webp (q60 was no smaller than webp q75)
+
+
+def save_avif(im, path):
+    im.save(path.with_suffix('.avif'), 'AVIF', quality=AVIF_Q, speed=6)
+
+
+def recompress():
+    """Re-encode every dist/assets/img/**.webp in place (same name, same pixel size) at WEBP_Q and write
+    an .avif sibling. Used when the photographer originals are not at hand: it decodes the existing webp."""
+    from multiprocessing import Pool
+    files = sorted(OUT.rglob('*.webp'))
+    with Pool() as pool:
+        for line in pool.imap_unordered(_recompress_one, files):
+            print(line, flush=True)
+
+
+def _recompress_one(path):
+    im = Image.open(path).convert('RGB')
+    before = path.stat().st_size
+    im.save(path, 'WEBP', quality=WEBP_Q, method=6)
+    save_avif(im, path)
+    return f'{path.relative_to(ROOT)} {im.size} webp {before}->{path.stat().st_size} avif {path.with_suffix(".avif").stat().st_size}'
+
+
+def save(im, path, width, quality=WEBP_Q):
     if im.width > width:
         im = im.resize((width, round(im.height * width / im.width)), Image.Resampling.LANCZOS)
     path.parent.mkdir(parents=True, exist_ok=True)
     im.save(path, 'WEBP', quality=quality, method=6)
+    save_avif(im, path)
     return im.size
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == '--recompress':
+        return recompress()
     if RAW is None or not RAW.is_dir():
         sys.exit('usage: build-images.py <originals-dir>')
     meta = {}
@@ -101,7 +131,7 @@ def main():
     studio = {}
     for sid, name in STUDIO.items():
         im = load(name if ':' in name else 'raw:' + name)
-        got = save(im, OUT / 'studio' / f'{sid}.webp', 1400, 78)
+        got = save(im, OUT / 'studio' / f'{sid}.webp', 1400, 73)
         studio[sid] = {'w': got[0], 'h': got[1], 'c': avg_colour(im)}
     # Portrait, story covers and social preview
     # portrait-900.webp is now a hand-cropped photo (Nov 2026), not generated here
